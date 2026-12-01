@@ -2063,6 +2063,8 @@ body.wix-static-export {
   --gosaki-green-soft: #e8eee9;
   --gosaki-line: rgba(62, 92, 75, 0.28);
   --gosaki-font: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --gosaki-heading-font: "Josefin Slab", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Hiragino Mincho Pro", serif;
+  --gosaki-body-font: helvetica-w01-roman, "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
   background-color: var(--gosaki-page) !important;
   color: var(--gosaki-ink-soft);
 }
@@ -2124,7 +2126,7 @@ body.wix-static-export #SITE_HEADER [data-mesh-id="SITE_HEADERinlineContent-grid
 body.wix-static-export #SITE_HEADER #comp-mbdw9tzc h1,
 body.wix-static-export #SITE_HEADER #comp-mbdw9tzc .wixui-rich-text__text,
 body.wix-static-export #SITE_HEADER #comp-mbdw9tzc span[style*="font-size"] {
-  font-family: var(--gosaki-font) !important;
+  font-family: var(--gosaki-heading-font) !important;
   font-weight: 500 !important;
   font-size: clamp(17px, 1.55vw, 22px) !important;
   letter-spacing: 0.12em !important;
@@ -2436,7 +2438,7 @@ body.wix-static-export #comp-lol1i5hv [data-mesh-id="comp-juctbpeminlineContent-
 body.wix-static-export #comp-lol1i5hv #comp-jsgv2olq h4,
 body.wix-static-export #comp-lol1i5hv #comp-jsgv2olq .font_4,
 body.wix-static-export #comp-lol1i5hv #comp-jsgv2olq .wixui-rich-text__text {
-  font-family: var(--gosaki-font) !important;
+  font-family: var(--gosaki-heading-font) !important;
   font-size: 40px !important;
   font-weight: 400 !important;
   letter-spacing: 0.08em !important;
@@ -2627,7 +2629,7 @@ body.wix-static-export .gosaki-home-schedule__inner {
 
 body.wix-static-export .gosaki-home-schedule__title {
   margin: 0 0 1.5rem;
-  font-family: var(--gosaki-font);
+  font-family: var(--gosaki-heading-font);
   font-size: clamp(28px, 6vw, 40px);
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -3108,11 +3110,11 @@ body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-drive
 /* Home KV caption. Two elements so Pianist and the name can use different sizes. */
 body.wix-static-export #comp-mbl1cpz3 .gosaki-kv-caption {
   position: absolute;
-  right: clamp(12px, 2.4vw, 28px);
+  right: clamp(36px, 6vw, 96px);
   bottom: clamp(10px, 2vw, 24px);
   z-index: 2;
   margin: 0;
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - 48px);
   color: #fff;
   font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
   font-weight: 500;
@@ -3130,14 +3132,20 @@ body.wix-static-export #comp-mbl1cpz3 .gosaki-kv-caption__role {
 
 body.wix-static-export #comp-mbl1cpz3 .gosaki-kv-caption__name {
   display: block;
-  margin-top: 0.06em;
-  font-size: 54px;
-  letter-spacing: 0.03em;
+  margin-top: 0.08em;
+  font-family: Sacramento, cursive;
+  font-weight: 400;
+  font-size: 58px;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  padding-right: 0.12em;
+  white-space: nowrap;
+  overflow: visible;
 }
 
 @media (max-width: 768px) {
   body.wix-static-export #comp-mbl1cpz3 .gosaki-kv-caption__name {
-    font-size: clamp(36px, 12vw, 54px);
+    font-size: clamp(40px, 12vw, 56px);
   }
 }
 
@@ -3367,6 +3375,64 @@ body.wix-static-export .gosaki-home-schedule__more a:focus-visible {
   body.wix-static-export .gosaki-home-schedule__more a:hover::after,
   body.wix-static-export .gosaki-home-schedule__more a:focus-visible::after {
     transform: rotate(45deg);
+  }
+}
+
+/* Customer type and schedule color. Gosaki pages only. */
+body.wix-static-export h1,
+body.wix-static-export h2,
+body.wix-static-export h3,
+body.wix-static-export h4.font_4,
+body.wix-static-export .font_0,
+body.wix-static-export .font_2,
+body.wix-static-export .gosaki-home-schedule__title,
+body.wix-static-export .gosaki-schedule-hub__title,
+body.wix-static-export .gosaki-schedule-event-date,
+body.wix-static-export .gosaki-schedule-event-card .gosaki-schedule-event-date,
+body.wix-static-export .band-profiles__title,
+body.wix-static-export .band-profile__name,
+body.wix-static-export .gosaki-discography-album__title,
+body.wix-static-export .gosaki-discography-album__title h2 {
+  font-family: var(--gosaki-heading-font) !important;
+  color: #3f3732 !important;
+  overflow-wrap: break-word;
+}
+
+body.wix-static-export .band-profile__description,
+body.wix-static-export .band-profile__description p,
+body.wix-static-export .gosaki-schedule-event-body,
+body.wix-static-export .gosaki-schedule-event-card .gosaki-schedule-event-body,
+body.wix-static-export .gosaki-schedule-event-body p {
+  font-family: var(--gosaki-body-font) !important;
+}
+
+body.wix-static-export .gosaki-home-schedule__badge {
+  background: #5b4d43;
+  color: #fff;
+}
+
+body.wix-static-export .gosaki-home-schedule__more a {
+  background: #5b4d43;
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.wix-static-export .gosaki-home-schedule__more a:hover,
+  body.wix-static-export .gosaki-home-schedule__more a:focus-visible {
+    background: #493c34;
+    color: #fff;
+  }
+}
+
+body.wix-static-export .gosaki-home-schedule__more a:focus-visible {
+  background: #493c34;
+  color: #fff;
+}
+
+@media (hover: none), (pointer: coarse) {
+  body.wix-static-export .gosaki-home-schedule__more a:hover {
+    background: #5b4d43;
+    color: #fff;
   }
 }
 

@@ -1,13 +1,13 @@
 /**
  * Gosaki home representative SEO.
- * Strengthens the top page for 後藤沙紀 / Saki Goto / 公式サイト.
+ * Strengthens the top page for 後藤沙紀 / Saki Goto / WEB SITE.
  * Runs at convert time on generated src/pages/index.astro. Does not edit output by hand.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 
-export const GOSAKI_HOME_REPRESENTATIVE_TITLE = "後藤沙紀 | Saki Goto 公式サイト";
+export const GOSAKI_HOME_REPRESENTATIVE_TITLE = "後藤沙紀 | Saki Goto WEB SITE";
 export const GOSAKI_HOME_REPRESENTATIVE_DESCRIPTION =
   "ジャズピアニスト後藤沙紀（Saki Goto）の公式サイトです。プロフィール、演奏スケジュール、ディスコグラフィーをご覧いただけます。";
 export const GOSAKI_HOME_SEO_MARKER = 'data-gosaki-home-seo="representative"';

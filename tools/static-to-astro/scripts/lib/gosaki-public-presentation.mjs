@@ -38,6 +38,29 @@ export function moveGosakiContactNavItemLast(source) {
   return { html, applied: true, unchanged: false };
 }
 
+const GOSAKI_FONT_LINKS = `    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;500;600&family=Sacramento&display=swap" rel="stylesheet" />`;
+
+/**
+ * Load Sacramento and Josefin Slab on Gosaki pages only.
+ * @param {string} source
+ */
+export function injectGosakiPublicFonts(source) {
+  if (source.includes("family=Josefin+Slab")) {
+    return { html: source, applied: true, unchanged: true };
+  }
+  const needle = `    <meta charset="UTF-8" />`;
+  if (!source.includes(needle)) {
+    return { html: source, applied: false, reason: "charset meta missing" };
+  }
+  return {
+    html: source.replace(needle, `${needle}\n${GOSAKI_FONT_LINKS}`),
+    applied: true,
+    unchanged: false,
+  };
+}
+
 const KV_CAPTION_HTML =
   '<p class="gosaki-kv-caption"><span class="gosaki-kv-caption__role">Pianist</span><span class="gosaki-kv-caption__name">Saki Goto</span></p>';
 
@@ -97,6 +120,17 @@ function walkTextFiles(dir, acc = []) {
  * @param {string} toolRoot
  */
 export function applyGosakiPublicPresentation(outDir, toolRoot) {
+  const layoutPath = path.join(outDir, "src/layouts/BaseLayout.astro");
+  /** @type {{ applied: boolean, reason?: string, unchanged?: boolean }} */
+  let fonts = { applied: false, reason: "layout missing" };
+  if (fs.existsSync(layoutPath)) {
+    const before = fs.readFileSync(layoutPath, "utf8");
+    fonts = injectGosakiPublicFonts(before);
+    if (fonts.applied && fonts.html && fonts.html !== before) {
+      fs.writeFileSync(layoutPath, fonts.html, "utf8");
+    }
+  }
+
   const headerPath = path.join(outDir, "src/components/Header.astro");
   /** @type {{ applied: boolean, reason?: string, unchanged?: boolean }} */
   let nav = { applied: false, reason: "header missing" };
@@ -138,7 +172,8 @@ export function applyGosakiPublicPresentation(outDir, toolRoot) {
   }
 
   return {
-    applied: nav.applied === true || kv.applied === true || iconCopied,
+    applied: nav.applied === true || kv.applied === true || fonts.applied === true || iconCopied,
+    fonts,
     nav,
     kv,
     appleTouch: {

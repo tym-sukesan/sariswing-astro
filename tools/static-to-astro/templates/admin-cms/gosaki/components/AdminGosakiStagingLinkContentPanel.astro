@@ -1,0 +1,114 @@
+---
+interface LinkItem {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  target: "_blank" | "_self";
+  sortOrder: number;
+  published: boolean;
+}
+
+interface LinkDocument {
+  siteSlug?: string;
+  items?: LinkItem[];
+}
+
+interface Props {
+  config: LinkDocument;
+  publicLinkUrl?: string;
+}
+
+const { config, publicLinkUrl = "" } = Astro.props;
+const configJson = JSON.stringify(config);
+const linkSaveMode = import.meta.env.PUBLIC_GOSAKI_LINK_SAVE_MODE === "mock" ? "mock" : "remote";
+const linkEndpoint = String(
+  import.meta.env.PUBLIC_GOSAKI_LINK_SAVE_ENDPOINT
+    ?? "https://kmjqppxjdnwwrtaeqjta.supabase.co/functions/v1/gosaki-link-save",
+);
+---
+
+<section
+  id="gosaki-link-content"
+  class="gosaki-admin-content-panel gosaki-link-editor"
+  data-section="admin-link-content"
+  data-gosaki-link-content="true"
+  data-gosaki-link-save-mode={linkSaveMode}
+  data-gosaki-link-endpoint={linkEndpoint}
+  data-gosaki-link-deploy="false"
+  aria-label="リンク管理"
+>
+  <script type="application/json" data-gosaki-link-config set:html={configJson} />
+
+  <header class="gosaki-admin-content-panel__header">
+    <h1 class="gosaki-admin-content-panel__title">リンク</h1>
+    <p class="gosaki-admin-content-panel__subtitle">
+      Link ページのリンク名・URL・紹介文・表示順・掲載状態を編集します。
+    </p>
+    {
+      publicLinkUrl ? (
+        <p class="gosaki-admin-content-panel__meta">
+          <a class="gosaki-read-only-admin__link" href={publicLinkUrl} target="_blank" rel="noopener noreferrer">
+            公開 Link ページを見る
+          </a>
+        </p>
+      ) : null
+    }
+  </header>
+
+  <p class="admin-form__hint admin-static-notice">
+    保存はリンクデータだけを更新します。この画面の保存では公開サイトを更新しません。
+  </p>
+  {
+    linkSaveMode === "mock" ? (
+      <p class="admin-form__hint" data-gosaki-link-mock-note>
+        このローカル確認では保存先をモックにしています。GitHub には書き込みません。
+      </p>
+    ) : (
+      <p class="admin-form__hint">
+        開いたときに GitHub の最新データを読み込みます。読み込めない場合は保存できません。
+      </p>
+    )
+  }
+
+  <dl class="gosaki-link-versions">
+    <div>
+      <dt>照合する SHA</dt>
+      <dd data-link-baseline-sha>{linkSaveMode === "mock" ? "local-build" : "未取得"}</dd>
+    </div>
+    <div>
+      <dt>保存済み SHA</dt>
+      <dd data-link-saved-sha>未保存</dd>
+    </div>
+  </dl>
+
+  <div class="gosaki-link-list" data-link-list></div>
+
+  <div class="admin-actions gosaki-link-toolbar">
+    <button type="button" class="gosaki-admin-btn" data-link-add>リンクを追加</button>
+    <button type="button" class="gosaki-admin-btn" data-link-check>変更を確認</button>
+    <button type="button" class="gosaki-admin-btn gosaki-admin-btn--primary" data-link-save disabled={linkSaveMode !== "mock"}>保存</button>
+  </div>
+
+  <p class="gosaki-link-status" data-link-status role="status" aria-live="polite"></p>
+  <pre class="gosaki-link-review" data-link-review-output></pre>
+
+  <section class="admin-card admin-gosaki-card" aria-label="掲載プレビュー">
+    <h2 class="admin-gosaki-card__title">掲載プレビュー</h2>
+    <ol class="gosaki-link-preview" data-link-preview></ol>
+  </section>
+
+  <details class="gosaki-link-json">
+    <summary>読み込んだ保存版と、保存後の最新 JSON</summary>
+    <h3>読み込んだ保存版</h3>
+    <pre data-link-baseline-json></pre>
+    <h3>保存後の最新</h3>
+    <pre data-link-latest-json></pre>
+  </details>
+
+  <script>
+    import { initGosakiLinkEditor } from "../../lib/gosaki-staging-link-operational-edit";
+    const root = document.getElementById("gosaki-link-content");
+    if (root) initGosakiLinkEditor(root);
+  </script>
+</section>

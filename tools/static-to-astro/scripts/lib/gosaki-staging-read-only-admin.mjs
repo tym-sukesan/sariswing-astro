@@ -4,6 +4,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { isGosakiPianoFixture } from "./gosaki-about-band-profiles.mjs";
 import { loadGosakiAboutContentConfig } from "./gosaki-about-content.mjs";
 import { groupDiscographyTracksByLegacyId } from "./supabase-discography-read.mjs";
@@ -33,6 +34,7 @@ export const GOSAKI_ADMIN_CONTENT_PANEL_COMPONENTS = [
   "AdminGosakiStagingAboutContentPanel.astro",
   "AdminGosakiStagingDiscographyContentPanel.astro",
   "AdminGosakiStagingYoutubeContentPanel.astro",
+  "AdminGosakiStagingLinkContentPanel.astro",
   "AdminGosakiStagingEditToolbar.astro",
   "AdminGosakiStagingSaveDisabledStatus.astro",
   "AdminGosakiStagingCompactAuthBar.astro",
@@ -45,6 +47,7 @@ export const GOSAKI_ADMIN_MULTI_ROUTE_PAGES = [
   { page: "discography", rel: "src/pages/admin/discography/index.astro" },
   { page: "youtube", rel: "src/pages/admin/youtube/index.astro" },
   { page: "about", rel: "src/pages/admin/about/index.astro" },
+  { page: "link", rel: "src/pages/admin/link/index.astro" },
 ];
 export const GOSAKI_CONTACT_HUBSPOT_CONFIG_REL = "config/sites/gosaki-piano-contact-hubspot.json";
 export const G20U28_ADMIN_UI_PHASE = "G-20u28-gosaki-admin-ui-foundation-polish";
@@ -485,6 +488,14 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
     templateRoot,
     "gosaki-staging-about-operational-edit.ts",
   );
+  const linkEditSrc = path.join(
+    templateRoot,
+    "gosaki-staging-link-operational-edit.ts",
+  );
+  const linkDocumentSrc = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../../../supabase/functions/_shared/gosaki-link-document.mjs",
+  );
   const oneClickSaveSrc = path.join(
     templateRoot,
     "gosaki-staging-one-click-save.ts",
@@ -524,6 +535,8 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
     youtubeEditSrc,
     youtubeMultiEditSrc,
     aboutEditSrc,
+    linkEditSrc,
+    linkDocumentSrc,
     oneClickSaveSrc,
     adminLiveReadSrc,
     scheduleImageUploadSrc,
@@ -587,6 +600,21 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
   fs.copyFileSync(
     aboutEditSrc,
     path.join(path.dirname(libDest), "gosaki-staging-about-operational-edit.ts"),
+  );
+  const linkEdit = fs
+    .readFileSync(linkEditSrc, "utf8")
+    .replaceAll(
+      'from "../../../../../supabase/functions/_shared/gosaki-link-document.mjs"',
+      'from "./gosaki-link-document.mjs"',
+    );
+  fs.writeFileSync(
+    path.join(path.dirname(libDest), "gosaki-staging-link-operational-edit.ts"),
+    linkEdit,
+    "utf8",
+  );
+  fs.copyFileSync(
+    linkDocumentSrc,
+    path.join(path.dirname(libDest), "gosaki-link-document.mjs"),
   );
   fs.copyFileSync(
     oneClickSaveSrc,

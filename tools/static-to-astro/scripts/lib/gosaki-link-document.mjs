@@ -22,4 +22,6 @@ export {
   executeLinkSave,
   handleGosakiLinkRequest,
   postGosakiLinkEdge,
+  embedJsonForHtmlScript,
+  createLinkRemoteLoadGate,
 } from "../../../../supabase/functions/_shared/gosaki-link-document.mjs";

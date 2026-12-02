@@ -561,3 +561,55 @@ export async function executeLinkSave(input) {
     retry: false,
   };
 }
+
+/**
+ * JSON for a script element. Escapes "<" so the HTML parser cannot close the script.
+ * @param {unknown} value
+ */
+export function embedJsonForHtmlScript(value) {
+  return JSON.stringify(value)
+    .replaceAll("<", "\\u003c")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
+}
+
+/**
+ * Coalesces remote reads across login and logout.
+ * A signed-out epoch cannot apply an older read or keep an older SHA.
+ */
+export function createLinkRemoteLoadGate() {
+  let epoch = 0;
+  let inFlightEpoch = /** @type {number | null} */ (null);
+  let readyEpoch = -1;
+
+  return {
+    onSignedOut() {
+      epoch += 1;
+      inFlightEpoch = null;
+      readyEpoch = -1;
+      return { allowSave: false, clearSha: true };
+    },
+    requestLoad() {
+      if (inFlightEpoch === epoch || readyEpoch === epoch) {
+        return { start: false, epoch };
+      }
+      inFlightEpoch = epoch;
+      return { start: true, epoch };
+    },
+    settleLoad(capturedEpoch, ok) {
+      if (inFlightEpoch === capturedEpoch) inFlightEpoch = null;
+      if (capturedEpoch !== epoch || ok !== true) {
+        if (capturedEpoch === epoch) readyEpoch = -1;
+        return { apply: false, allowSave: false };
+      }
+      readyEpoch = capturedEpoch;
+      return { apply: true, allowSave: true };
+    },
+    allowSave() {
+      return readyEpoch === epoch && inFlightEpoch === null;
+    },
+    pending() {
+      return inFlightEpoch === epoch;
+    },
+  };
+}

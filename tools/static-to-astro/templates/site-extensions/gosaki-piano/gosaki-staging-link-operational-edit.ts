@@ -9,6 +9,7 @@ import {
   postGosakiLinkEdge,
   serializeLinkDocument,
   validateLinkDocument,
+  createLinkRemoteLoadGate,
   GOSAKI_LINK_GOSAKI_PROJECT_REF,
   GOSAKI_LINK_SITE_SLUG,
 } from "../../../../../supabase/functions/_shared/gosaki-link-document.mjs";
@@ -82,6 +83,7 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
   const endpoint = (root.getAttribute("data-gosaki-link-endpoint") || DEFAULT_LINK_ENDPOINT).trim();
   let expectedSha = "";
   let ready = false;
+  const loadGate = createLinkRemoteLoadGate();
   const remote = {
     sha: BASELINE_SHA,
     text: serializeLinkDocument(baseline),
@@ -262,17 +264,28 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
   }
 
   async function loadRemote(): Promise<boolean> {
+    const ticket = loadGate.requestLoad();
+    if (!ticket.start) return false;
     ready = false;
+    expectedSha = "";
     if (saveButton instanceof HTMLButtonElement) saveButton.disabled = true;
+    setStatus("GitHub の最新データを読み込んでいます…");
     const result = await callEdge({ siteSlug: GOSAKI_LINK_SITE_SLUG, action: "read" });
-    if (!result.ok || !result.sha || !result.document) {
+    const settled = loadGate.settleLoad(
+      ticket.epoch,
+      Boolean(result.ok && result.sha && result.document),
+    );
+    if (!settled.apply || !result.sha || !result.document) {
+      if (!settled.apply) return false;
       document = { siteSlug: GOSAKI_LINK_SITE_SLUG, items: [] };
       expectedSha = "";
+      ready = false;
       render();
       const message = result.httpStatus === 401
         ? "ログインが必要です。最新データを取得できないため保存できません。"
         : `最新データを取得できません。保存できません。${result.error || ""}`;
       setStatus(message, "error");
+      showVersions();
       return false;
     }
     document = cloneDocument(result.document);
@@ -305,18 +318,29 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
         github: { get: githubGet, update: githubUpdate },
       });
     }
-    if (!ready || !expectedSha) {
-      return { ok: false, httpStatus: 422, error: "最新データを取得できていません", retry: false };
+    if (!loadGate.allowSave() || !ready || !expectedSha) {
+      return { ok: false, httpStatus: 401, error: "ログインが必要です。保存していません。", retry: false };
     }
+    const shaAtSave = expectedSha;
     const saved = await callEdge({
       siteSlug: GOSAKI_LINK_SITE_SLUG,
       action: "save",
-      expectedSha,
+      expectedSha: shaAtSave,
       document,
     });
+    if (!loadGate.allowSave()) {
+      ready = false;
+      expectedSha = "";
+      return {
+        ok: false,
+        httpStatus: 401,
+        error: "ログイン状態が変わったため保存しません。",
+        retry: false,
+      };
+    }
     if (!saved.ok) return saved;
     const refreshed = await callEdge({ siteSlug: GOSAKI_LINK_SITE_SLUG, action: "read" });
-    if (!refreshed.ok || !refreshed.sha || !refreshed.document) {
+    if (!refreshed.ok || !refreshed.sha || !refreshed.document || !loadGate.allowSave()) {
       ready = false;
       expectedSha = "";
       return {
@@ -403,7 +427,7 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
       setStatus("変更内容を確認しました。問題なければ保存してください。", "ok");
       return;
     }
-    if (!target.matches("[data-link-save]") || saving || (mode !== "mock" && !ready)) return;
+    if (!target.matches("[data-link-save]") || saving || (mode !== "mock" && !loadGate.allowSave())) return;
     saving = true;
     if (saveButton instanceof HTMLButtonElement) {
       saveButton.disabled = true;
@@ -441,7 +465,7 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
     } finally {
       saving = false;
       if (saveButton instanceof HTMLButtonElement) {
-        saveButton.disabled = mode !== "mock" && !ready;
+        saveButton.disabled = mode !== "mock" && !loadGate.allowSave();
         saveButton.textContent = "保存";
       }
     }
@@ -480,6 +504,31 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
   }
   document = { siteSlug: GOSAKI_LINK_SITE_SLUG, items: [] };
   render();
-  setStatus("GitHub の最新データを読み込んでいます…");
-  void loadRemote();
+  const pageWindow = root.ownerDocument.defaultView;
+  pageWindow?.addEventListener("gosaki-admin-auth-changed", ((event: Event) => {
+    const signedIn = (event as CustomEvent<{ signedIn?: boolean }>).detail?.signedIn === true;
+    if (!signedIn) {
+      loadGate.onSignedOut();
+      ready = false;
+      expectedSha = "";
+      if (saveButton instanceof HTMLButtonElement) saveButton.disabled = true;
+      showVersions();
+      setStatus("ログアウトしました。保存できません。", "error");
+      return;
+    }
+    void loadRemote();
+  }) as EventListener);
+  void (async () => {
+    const token = await sessionAccessToken();
+    if (loadGate.pending() || loadGate.allowSave()) return;
+    if (!token) {
+      ready = false;
+      expectedSha = "";
+      if (saveButton instanceof HTMLButtonElement) saveButton.disabled = true;
+      showVersions();
+      setStatus("ログインが必要です。最新データを取得できないため保存できません。", "error");
+      return;
+    }
+    await loadRemote();
+  })();
 }

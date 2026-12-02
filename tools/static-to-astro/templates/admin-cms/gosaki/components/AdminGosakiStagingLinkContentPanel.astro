@@ -20,7 +20,10 @@ interface Props {
 }
 
 const { config, publicLinkUrl = "" } = Astro.props;
-const configJson = JSON.stringify(config);
+const configJson = JSON.stringify(config)
+  .replaceAll("<", "\\u003c")
+  .replaceAll("\u2028", "\\u2028")
+  .replaceAll("\u2029", "\\u2029");
 const linkSaveMode = import.meta.env.PUBLIC_GOSAKI_LINK_SAVE_MODE === "mock" ? "mock" : "remote";
 const linkEndpoint = String(
   import.meta.env.PUBLIC_GOSAKI_LINK_SAVE_ENDPOINT

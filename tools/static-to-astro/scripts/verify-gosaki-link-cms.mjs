@@ -13,6 +13,8 @@ import {
   handleGosakiLinkRequest,
   parseLinkDocumentText,
   postGosakiLinkEdge,
+  embedJsonForHtmlScript,
+  createLinkRemoteLoadGate,
   renderPublishedLinkInnerHtml,
   replaceElementInnerHtml,
   serializeLinkDocument,
@@ -410,6 +412,49 @@ const missing = await postGosakiLinkEdge({
   fetchImpl: edgeFetch,
 });
 assert("unconfigured save is not success", missing.ok !== true && missing.error.includes("未設定"));
+
+assert("panel escapes script-breaking json", panelSource.includes('.replaceAll("<", "\\\\u003c")'));
+assert("editor listens for auth changes", editorSource.includes('addEventListener("gosaki-admin-auth-changed"'));
+assert("editor uses the load gate", editorSource.includes("createLinkRemoteLoadGate"));
+assert("auth page is unchanged by this listener", !editorSource.includes("setAuthUiSignedIn"));
+
+const samples = [
+  { name: "通常の日本語", description: "紹介文です。" },
+  { name: "ごさきりかこTrio グッズ購入サイト<suzuri>", description: "Saki Goto Online Shop<BASE>" },
+  { name: "</script><script>alert(1)</script>", description: "</SCRIPT>と</script >" },
+  { name: "<img src=x onerror=alert(1)>", description: "<a href=\"javascript:alert(1)\">link</a>" },
+  { name: "引用\"と'と\\と\u200bゼロ幅", description: "行\n\u2028\u2029終わり & <BASE>" },
+];
+for (const sample of samples) {
+  const embedded = embedJsonForHtmlScript({
+    siteSlug: "gosaki-piano",
+    items: [{ ...sample, id: "link-01", url: "https://example.com", target: "_blank", sortOrder: 10, published: true }],
+  });
+  const html = `<script type="application/json">${embedded}</script><p>after</p>`;
+  const closers = html.match(/<\/script/gi) || [];
+  assert(`${sample.name} does not break the script`, closers.length === 1 && html.includes("<p>after</p>"));
+  const data = html.slice(html.indexOf(">") + 1, html.toLowerCase().indexOf("</script"));
+  const parsedSample = JSON.parse(data);
+  assert(`${sample.name} round-trips`, parsedSample.items[0].name === sample.name && parsedSample.items[0].description === sample.description);
+}
+assert("angle brackets remain visible", JSON.parse(embedJsonForHtmlScript({ name: "<BASE>" })).name === "<BASE>");
+assert("suzuri brackets remain visible", JSON.parse(embedJsonForHtmlScript({ name: "<suzuri>" })).name === "<suzuri>");
+
+const gate = createLinkRemoteLoadGate();
+const firstLoad = gate.requestLoad();
+const duplicateLoad = gate.requestLoad();
+assert("signed-in read starts once", firstLoad.start === true && duplicateLoad.start === false);
+assert("successful read allows save", gate.settleLoad(firstLoad.epoch, true).apply === true && gate.allowSave() === true);
+assert("duplicate auth does not read again", gate.requestLoad().start === false);
+gate.onSignedOut();
+assert("logout disables save", gate.allowSave() === false);
+const staleApply = gate.settleLoad(firstLoad.epoch, true);
+assert("stale read is not applied", staleApply.apply === false && gate.allowSave() === false);
+const relogin = gate.requestLoad();
+assert("relogin reads again", relogin.start === true && relogin.epoch !== firstLoad.epoch);
+const duringRelogin = gate.requestLoad();
+assert("relogin read is not duplicated", duringRelogin.start === false);
+assert("relogin read allows save", gate.settleLoad(relogin.epoch, true).allowSave === true && gate.allowSave() === true);
 
 if (failed > 0) {
   console.error(`${failed} failed`);

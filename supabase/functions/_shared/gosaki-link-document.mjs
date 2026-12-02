@@ -563,6 +563,27 @@ export async function executeLinkSave(input) {
 }
 
 /**
+ * Message for a read that belongs to the current login.
+ * @param {{ httpStatus?: number, error?: string, indeterminate?: boolean } | null | undefined} result
+ */
+export function describeLinkLoadFailure(result) {
+  const status = result?.httpStatus;
+  if (status === 401) {
+    return "ログインが必要です。最新データを取得できないため保存できません。";
+  }
+  if (status === 403) {
+    return "最新データを取得する権限がありません。保存できません。";
+  }
+  if (result?.indeterminate === true || status === 502) {
+    return "通信に失敗しました。最新データを取得できないため保存できません。";
+  }
+  const detail = typeof result?.error === "string" ? result.error.trim() : "";
+  return detail
+    ? `最新データを取得できません。保存できません。${detail}`
+    : "最新データを取得できません。保存できません。";
+}
+
+/**
  * JSON for a script element. Escapes "<" so the HTML parser cannot close the script.
  * @param {unknown} value
  */
@@ -598,12 +619,15 @@ export function createLinkRemoteLoadGate() {
     },
     settleLoad(capturedEpoch, ok) {
       if (inFlightEpoch === capturedEpoch) inFlightEpoch = null;
-      if (capturedEpoch !== epoch || ok !== true) {
-        if (capturedEpoch === epoch) readyEpoch = -1;
-        return { apply: false, allowSave: false };
+      if (capturedEpoch !== epoch) {
+        return { apply: false, current: false, allowSave: false };
+      }
+      if (ok !== true) {
+        readyEpoch = -1;
+        return { apply: false, current: true, allowSave: false };
       }
       readyEpoch = capturedEpoch;
-      return { apply: true, allowSave: true };
+      return { apply: true, current: true, allowSave: true };
     },
     allowSave() {
       return readyEpoch === epoch && inFlightEpoch === null;

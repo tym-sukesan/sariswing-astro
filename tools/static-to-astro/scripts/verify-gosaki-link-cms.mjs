@@ -15,6 +15,7 @@ import {
   postGosakiLinkEdge,
   embedJsonForHtmlScript,
   createLinkRemoteLoadGate,
+  describeLinkLoadFailure,
   renderPublishedLinkInnerHtml,
   replaceElementInnerHtml,
   serializeLinkDocument,
@@ -449,12 +450,37 @@ assert("duplicate auth does not read again", gate.requestLoad().start === false)
 gate.onSignedOut();
 assert("logout disables save", gate.allowSave() === false);
 const staleApply = gate.settleLoad(firstLoad.epoch, true);
-assert("stale read is not applied", staleApply.apply === false && gate.allowSave() === false);
+assert("stale read is not applied", staleApply.current === false && staleApply.apply === false && gate.allowSave() === false);
 const relogin = gate.requestLoad();
 assert("relogin reads again", relogin.start === true && relogin.epoch !== firstLoad.epoch);
 const duringRelogin = gate.requestLoad();
 assert("relogin read is not duplicated", duringRelogin.start === false);
 assert("relogin read allows save", gate.settleLoad(relogin.epoch, true).allowSave === true && gate.allowSave() === true);
+
+const failedGate = createLinkRemoteLoadGate();
+const failedTicket = failedGate.requestLoad();
+const failedSettle = failedGate.settleLoad(failedTicket.epoch, false);
+assert(
+  "current read failure is reported",
+  failedSettle.current === true && failedSettle.apply === false && failedSettle.allowSave === false && failedGate.allowSave() === false,
+);
+const retryTicket = failedGate.requestLoad();
+assert("current read failure can be retried", retryTicket.start === true);
+failedGate.onSignedOut();
+const lateFailure = failedGate.settleLoad(retryTicket.epoch, false);
+assert(
+  "logout ignores a late failed read",
+  lateFailure.current === false && lateFailure.apply === false && failedGate.allowSave() === false,
+);
+const reloginAfterFailure = failedGate.requestLoad();
+assert("relogin after a failed read starts again", reloginAfterFailure.start === true && reloginAfterFailure.epoch !== retryTicket.epoch);
+
+assert("401 load failure", describeLinkLoadFailure({ httpStatus: 401 }) === "ログインが必要です。最新データを取得できないため保存できません。");
+assert("403 load failure", describeLinkLoadFailure({ httpStatus: 403 }) === "最新データを取得する権限がありません。保存できません。");
+assert("network load failure", describeLinkLoadFailure({ httpStatus: 502, indeterminate: true }) === "通信に失敗しました。最新データを取得できないため保存できません。");
+assert("other load failure", describeLinkLoadFailure({ httpStatus: 422, error: "current file invalid" }).includes("current file invalid"));
+assert("editor shows the current read failure", editorSource.includes("if (!settled.current) return false;") && editorSource.includes("describeLinkLoadFailure(result)"));
+assert("editor does not hide the current read failure", !editorSource.includes("if (!settled.apply) return false"));
 
 if (failed > 0) {
   console.error(`${failed} failed`);

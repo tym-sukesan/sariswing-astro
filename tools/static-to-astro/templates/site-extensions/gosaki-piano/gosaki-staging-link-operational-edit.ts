@@ -10,6 +10,7 @@ import {
   serializeLinkDocument,
   validateLinkDocument,
   createLinkRemoteLoadGate,
+  describeLinkLoadFailure,
   GOSAKI_LINK_GOSAKI_PROJECT_REF,
   GOSAKI_LINK_SITE_SLUG,
 } from "../../../../../supabase/functions/_shared/gosaki-link-document.mjs";
@@ -275,16 +276,14 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
       ticket.epoch,
       Boolean(result.ok && result.sha && result.document),
     );
+    if (!settled.current) return false;
     if (!settled.apply || !result.sha || !result.document) {
-      if (!settled.apply) return false;
       document = { siteSlug: GOSAKI_LINK_SITE_SLUG, items: [] };
       expectedSha = "";
       ready = false;
+      if (saveButton instanceof HTMLButtonElement) saveButton.disabled = true;
       render();
-      const message = result.httpStatus === 401
-        ? "ログインが必要です。最新データを取得できないため保存できません。"
-        : `最新データを取得できません。保存できません。${result.error || ""}`;
-      setStatus(message, "error");
+      setStatus(describeLinkLoadFailure(result), "error");
       showVersions();
       return false;
     }

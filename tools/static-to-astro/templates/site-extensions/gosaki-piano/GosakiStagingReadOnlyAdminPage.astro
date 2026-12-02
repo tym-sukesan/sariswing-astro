@@ -12,12 +12,14 @@ import AdminGosakiStagingScheduleContentPanel from "./gosaki-admin/AdminGosakiSt
 import AdminGosakiStagingAboutContentPanel from "./gosaki-admin/AdminGosakiStagingAboutContentPanel.astro";
 import AdminGosakiStagingDiscographyContentPanel from "./gosaki-admin/AdminGosakiStagingDiscographyContentPanel.astro";
 import AdminGosakiStagingYoutubeContentPanel from "./gosaki-admin/AdminGosakiStagingYoutubeContentPanel.astro";
+import AdminGosakiStagingLinkContentPanel from "./gosaki-admin/AdminGosakiStagingLinkContentPanel.astro";
 import AdminGosakiStagingCompactAuthBar from "./gosaki-admin/AdminGosakiStagingCompactAuthBar.astro";
 import {
   GOSAKI_STAGING_ADMIN_BASE,
   GOSAKI_STAGING_ADMIN_SCHEDULE_PATH,
 } from "../lib/gosaki-package-admin-paths";
 import youtubeConfig from "../data/gosaki-youtube-embed.json";
+import linkConfig from "../data/gosaki-link.json";
 import aboutConfig from "../data/gosaki-about-content.json";
 import contactConfig from "../data/gosaki-contact-hubspot.json";
 import dashboardSnapshot from "../data/gosaki-read-only-admin-dashboard.json";
@@ -106,7 +108,7 @@ import {
 } from "../lib/gosaki-staging-read-only-admin";
 
 interface Props {
-  page?: "portal" | "schedule" | "discography" | "youtube" | "about";
+  page?: "portal" | "schedule" | "discography" | "youtube" | "about" | "link";
 }
 
 const { page = "portal" } = Astro.props as Props;
@@ -184,6 +186,7 @@ const pageTitleByRoute = isProductionAdmin
       discography: "ディスコグラフィ管理",
       youtube: "YouTube管理",
       about: "プロフィール管理",
+      link: "リンク管理",
     }
   : {
       portal: "Gosaki Piano CMS（テスト環境）",
@@ -191,6 +194,7 @@ const pageTitleByRoute = isProductionAdmin
       discography: "ディスコグラフィ管理（テスト環境）",
       youtube: "YouTube管理（テスト環境）",
       about: "プロフィール管理（テスト環境）",
+      link: "リンク管理（テスト環境）",
     };
 const pageTitle = pageTitleByRoute[page];
 const adminFooterText = resolveGosakiAdminFooterText(import.meta.env);
@@ -340,6 +344,13 @@ const showClientScript = true;
               bandsHtml={view.about.bandsHtml}
               bandImages={view.about.bandImages}
               publicAboutUrl={publicAboutUrl}
+            />
+          ) : null}
+
+          {page === "link" ? (
+            <AdminGosakiStagingLinkContentPanel
+              config={linkConfig}
+              publicLinkUrl={publicLinkUrl}
             />
           ) : null}
         </div>

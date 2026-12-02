@@ -17,6 +17,7 @@ import { applyGosakiContactHubspotEmbed } from "./gosaki-contact-hubspot-embed.m
 import { generateGosakiFooterAstro } from "./gosaki-footer-social.mjs";
 import { applyGosakiHomeYouTubeEmbed } from "./gosaki-home-youtube-embed.mjs";
 import { applyGosakiHomeLatestSchedule } from "./gosaki-home-latest-schedule.mjs";
+import { applyGosakiLinkPage } from "./gosaki-link-page.mjs";
 import { applyGosakiHomeRepresentativeSeo } from "./gosaki-home-representative-seo.mjs";
 import { applyGosakiPublicPresentation } from "./gosaki-public-presentation.mjs";
 import { applyGosakiHomeStaleThisWeekHide } from "./gosaki-home-stale-this-week-hide.mjs";
@@ -247,6 +248,8 @@ export function createGosakiPianoHookMethods() {
         writtenPaths.push(path.join(outDir, gosakiContactHubspotSummary.dataPath));
       }
 
+      const gosakiLinkPageSummary = applyGosakiLinkPage(outDir, toolRoot);
+
       const gosakiReadOnlyAdminSummary =
         siteKey && isCmsFeatureEnabled(siteKey, "readOnlyAdmin", toolRoot)
           ? applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, {
@@ -279,6 +282,7 @@ export function createGosakiPianoHookMethods() {
         gosakiHomeStaleThisWeekSummary,
         gosakiHomeLatestScheduleSummary,
         gosakiYoutubeEmbedSummary,
+        gosakiLinkPageSummary,
         gosakiContactHubspotSummary,
         gosakiReadOnlyAdminSummary,
         gosakiHomeRepresentativeSeoSummary,

@@ -1,0 +1,50 @@
+{
+  "siteSlug": "gosaki-piano",
+  "items": [
+    {
+      "id": "link-01",
+      "name": "\u200bごさきりかこTrio\u200b official web site",
+      "url": "https://gosakirikakotrio.wixsite.com/gosakirikakotrio",
+      "description": "drums鈴木梨花子と私が双頭リーダーで活動しているpiano trio。",
+      "target": "_blank",
+      "sortOrder": 10,
+      "published": true
+    },
+    {
+      "id": "link-02",
+      "name": "ごさきりかこTrio グッズ購入サイト<suzuri>",
+      "url": "https://suzuri.jp/gosakirikakotrio",
+      "description": "2021年に作ったグッズを販売中。",
+      "target": "_blank",
+      "sortOrder": 20,
+      "published": true
+    },
+    {
+      "id": "link-03",
+      "name": "Saki Goto Online Shop<BASE>",
+      "url": "https://gosaakiii.base.shop/",
+      "description": "\u200b後藤沙紀ソロアルバムを販売中。",
+      "target": "_blank",
+      "sortOrder": 30,
+      "published": true
+    },
+    {
+      "id": "link-04",
+      "name": "ごさきのblog",
+      "url": "https://ameblo.jp/903-108/",
+      "description": "2010年から思い立つと書いているblog。主に過去のスケジュールが分かります。",
+      "target": "_self",
+      "sortOrder": 40,
+      "published": true
+    },
+    {
+      "id": "link-05",
+      "name": "ごさきりかこTrio CD購入サイト<booth>",
+      "url": "https://booth.pm/ja/search/%E3%81%94%E3%81%95%E3%81%8D%E3%82%8A%E3%81%8B%E3%81%93Trio",
+      "description": "ごさきりかこTrioの1st album\"About Us!!\"と2019年に作ったグッズを販売中。",
+      "target": "_blank",
+      "sortOrder": 50,
+      "published": true
+    }
+  ]
+}

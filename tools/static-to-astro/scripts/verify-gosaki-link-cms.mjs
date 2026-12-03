@@ -21,6 +21,7 @@ import {
   serializeLinkDocument,
   GOSAKI_LINK_GITHUB_FILE_PATH,
 } from "./lib/gosaki-link-document.mjs";
+import { handleGosakiLinkSaveHttp } from "../../../supabase/functions/gosaki-link-save/handler.mjs";
 import { applyGosakiLinkPage } from "./lib/gosaki-link-page.mjs";
 
 const toolRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -272,9 +273,24 @@ const panelSource = fs.readFileSync(
   path.join(toolRoot, "templates/admin-cms/gosaki/components/AdminGosakiStagingLinkContentPanel.astro"),
   "utf8",
 );
+const linkHandlerSource = fs.readFileSync(
+  path.join(repoRoot, "supabase/functions/gosaki-link-save/handler.mjs"),
+  "utf8",
+);
+const deployAuthSource = fs.readFileSync(
+  path.join(repoRoot, "supabase/functions/_shared/gosaki-production-deploy-auth.ts"),
+  "utf8",
+);
 assert("edge loads the shared module", edge.includes("../_shared/gosaki-link-document.mjs"));
 assert("edge does not import the tool script", !edge.includes("tools/static-to-astro"));
-assert("edge does not dispatch workflow", !edge.includes("workflow_dispatch"));
+assert("edge does not dispatch workflow", !edge.includes("workflow_dispatch") && !edge.includes("dispatchGosakiWorkflow"));
+assert("link handler does not dispatch workflow", !linkHandlerSource.includes("workflow_dispatch") && !linkHandlerSource.includes("dispatchGosakiWorkflow"));
+assert("edge uses the caller jwt client", edge.includes("createUserJwtSupabaseClient"));
+assert("edge uses can_write_site for the site slug", edge.includes("assertCanWriteSiteForSiteSlug"));
+assert("edge does not require the admin allowlist", !edge.includes("requireAdminUser") && !edge.includes("ADMIN_EMAILS"));
+assert("link handler does not require the admin allowlist", !linkHandlerSource.includes("requireAdminUser") && !linkHandlerSource.includes("ADMIN_EMAILS") && !linkHandlerSource.includes("app_metadata"));
+assert("link handler pins gosaki-piano", linkHandlerSource.includes('const GOSAKI_LINK_WRITE_SITE_SLUG = "gosaki-piano"'));
+assert("deploy auth helper is unchanged by this check", deployAuthSource.includes("export async function assertCanWriteSiteForSiteSlug"));
 assert("save module does not dispatch workflow", !sharedSource.includes("workflow_dispatch"));
 assert("panel is not hard-wired to mock", !panelSource.includes('data-gosaki-link-save-mode="mock"'));
 assert("editor calls the edge helper", editorSource.includes("postGosakiLinkEdge"));
@@ -474,6 +490,262 @@ assert(
 );
 const reloginAfterFailure = failedGate.requestLoad();
 assert("relogin after a failed read starts again", reloginAfterFailure.start === true && reloginAfterFailure.epoch !== retryTicket.epoch);
+
+function linkHttpRequest(body, token) {
+  return new Request("https://kmjqppxjdnwwrtaeqjta.supabase.co/functions/v1/gosaki-link-save", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+function siteWriteDeps(scenario) {
+  const calls = {
+    createClient: 0,
+    getUser: 0,
+    canWrite: 0,
+    slug: "",
+    githubAuth: 0,
+    githubGet: 0,
+    githubUpdate: 0,
+    passedUserId: "",
+    updateMessage: "",
+  };
+  const github = mockGithub({ sha: scenario.sha ?? "sha-site", text: scenario.text });
+  const allowed = new Set(scenario.allowedIds ?? []);
+  const deps = {
+    corsHeaders: {},
+    jsonResponse: (body, status) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      }),
+    getEnv: (key) => {
+      if (key === "SUPABASE_URL") return "https://kmjqppxjdnwwrtaeqjta.supabase.co";
+      if (key === "SUPABASE_ANON_KEY") return "anon-test";
+      return undefined;
+    },
+    assertGosakiLinkSupabaseHost,
+    extractBearerToken: (authorizationHeader) => {
+      const match = /^Bearer\s+(.+)$/i.exec(String(authorizationHeader ?? "").trim());
+      const token = match?.[1]?.trim() ?? "";
+      return token.length > 0 ? token : null;
+    },
+    createUserJwtSupabaseClient: () => {
+      calls.createClient += 1;
+      return {
+        auth: {
+          async getUser() {
+            calls.getUser += 1;
+            if (scenario.invalidJwt) {
+              return { data: { user: null }, error: { message: "invalid jwt" } };
+            }
+            return { data: { user: scenario.user ?? null }, error: scenario.user ? null : { message: "Invalid session" } };
+          },
+        },
+      };
+    },
+    assertCanWriteSiteForSiteSlug: async (_client, siteSlug) => {
+      calls.canWrite += 1;
+      calls.slug = siteSlug;
+      if (siteSlug !== "gosaki-piano") {
+        return { ok: false, status: 400, errors: ['siteSlug must be "gosaki-piano"'] };
+      }
+      if (!scenario.user || !allowed.has(scenario.user.id)) {
+        return { ok: false, status: 403, errors: ["can_write_site(site_id) must be true"] };
+      }
+      return { ok: true, siteId: "gosaki-site" };
+    },
+    getGitHubContentsAuth: () => {
+      calls.githubAuth += 1;
+      return { token: "github-test", repo: "tym-sukesan/sariswing-astro", ref: "main" };
+    },
+    getGithubContentsFile: async (input) => {
+      calls.githubGet += 1;
+      return github.get(input);
+    },
+    updateGithubContentsFile: async (input) => {
+      calls.githubUpdate += 1;
+      calls.updateMessage = input.message;
+      return github.update(input);
+    },
+    handleGosakiLinkRequest: async (input) => {
+      calls.passedUserId = input.user?.id ?? "";
+      return handleGosakiLinkRequest(input);
+    },
+    expectedRepo: "tym-sukesan/sariswing-astro",
+  };
+  return { calls, github, deps };
+}
+
+async function runLinkHttp(scenario, body, token) {
+  const harness = siteWriteDeps(scenario);
+  const response = await handleGosakiLinkSaveHttp(linkHttpRequest(body, token), harness.deps);
+  const payload = await response.json();
+  return { status: response.status, payload, ...harness };
+}
+
+const siteText = serializeLinkDocument(parsed.document);
+const readBody = { siteSlug: "gosaki-piano", action: "read" };
+const ownerUser = { id: "gosaki-owner" };
+const editorUser = { id: "gosaki-editor" };
+const platformAdminUser = { id: "platform-admin" };
+const otherSiteUser = { id: "other-site-owner" };
+const strangerUser = { id: "no-membership" };
+const allowedGosakiWriters = [ownerUser.id, editorUser.id, platformAdminUser.id];
+
+const missingAuth = await runLinkHttp({ text: siteText, user: null, allowedIds: [] }, readBody, "");
+assert(
+  "missing bearer is 401 before github",
+  missingAuth.status === 401 &&
+    missingAuth.calls.createClient === 0 &&
+    missingAuth.calls.canWrite === 0 &&
+    missingAuth.calls.githubAuth === 0 &&
+    missingAuth.calls.githubGet === 0,
+);
+
+const invalidJwt = await runLinkHttp(
+  { text: siteText, user: ownerUser, invalidJwt: true, allowedIds: allowedGosakiWriters },
+  readBody,
+  "invalid-token",
+);
+assert(
+  "invalid jwt is rejected before site write and github",
+  invalidJwt.status === 401 &&
+    invalidJwt.payload.error === "Unauthorized" &&
+    !JSON.stringify(invalidJwt.payload).includes("invalid-token") &&
+    invalidJwt.calls.getUser === 1 &&
+    invalidJwt.calls.canWrite === 0 &&
+    invalidJwt.calls.githubAuth === 0 &&
+    invalidJwt.calls.githubGet === 0,
+);
+
+const ownerRead = await runLinkHttp(
+  { text: siteText, user: ownerUser, allowedIds: allowedGosakiWriters },
+  readBody,
+  "owner-token",
+);
+assert(
+  "gosaki owner can read the five links and sha",
+  ownerRead.status === 200 &&
+    ownerRead.payload.document.items.length === 5 &&
+    ownerRead.payload.sha === "sha-site" &&
+    ownerRead.calls.slug === "gosaki-piano" &&
+    ownerRead.calls.passedUserId === ownerUser.id &&
+    ownerRead.calls.githubUpdate === 0,
+);
+
+const ownerEdited = structuredClone(parsed.document);
+ownerEdited.items[0].description = `${ownerEdited.items[0].description}owner`;
+const ownerSave = await runLinkHttp(
+  { text: siteText, user: ownerUser, allowedIds: allowedGosakiWriters },
+  { siteSlug: "gosaki-piano", action: "save", expectedSha: "sha-site", document: ownerEdited },
+  "owner-token",
+);
+assert(
+  "gosaki owner can save without deploy",
+  ownerSave.status === 200 &&
+    ownerSave.payload.saveReadiness === "saved" &&
+    ownerSave.calls.githubUpdate === 1 &&
+    ownerSave.calls.updateMessage === "Update Gosaki Piano link page" &&
+    !ownerSave.calls.updateMessage.includes("workflow") &&
+    ownerSave.github.state.text.includes("owner"),
+);
+
+const editorRead = await runLinkHttp(
+  { text: siteText, user: editorUser, allowedIds: allowedGosakiWriters },
+  readBody,
+  "editor-token",
+);
+const editorEdited = structuredClone(parsed.document);
+editorEdited.items[1].description = `${editorEdited.items[1].description}editor`;
+const editorSave = await runLinkHttp(
+  { text: siteText, user: editorUser, allowedIds: allowedGosakiWriters },
+  { siteSlug: "gosaki-piano", action: "save", expectedSha: "sha-site", document: editorEdited },
+  "editor-token",
+);
+assert(
+  "gosaki editor can read and save",
+  editorRead.status === 200 &&
+    editorRead.payload.document.items.length === 5 &&
+    editorRead.payload.sha === "sha-site" &&
+    editorRead.calls.githubUpdate === 0 &&
+    editorSave.status === 200 &&
+    editorSave.calls.passedUserId === editorUser.id &&
+    editorSave.calls.slug === "gosaki-piano" &&
+    editorSave.calls.githubUpdate === 1 &&
+    editorSave.github.state.text.includes("editor"),
+);
+
+const adminRead = await runLinkHttp(
+  { text: siteText, user: platformAdminUser, allowedIds: allowedGosakiWriters },
+  readBody,
+  "platform-admin-token",
+);
+const adminEdited = structuredClone(parsed.document);
+adminEdited.items[2].description = `${adminEdited.items[2].description}admin`;
+const adminSave = await runLinkHttp(
+  { text: siteText, user: platformAdminUser, allowedIds: allowedGosakiWriters },
+  { siteSlug: "gosaki-piano", action: "save", expectedSha: "sha-site", document: adminEdited },
+  "platform-admin-token",
+);
+assert(
+  "platform admin can read and save when can_write_site allows",
+  adminRead.status === 200 &&
+    adminRead.payload.document.items.length === 5 &&
+    adminRead.calls.slug === "gosaki-piano" &&
+    adminRead.calls.githubGet === 1 &&
+    adminSave.status === 200 &&
+    adminSave.calls.githubUpdate === 1 &&
+    !adminSave.calls.updateMessage.includes("workflow"),
+);
+
+const stranger = await runLinkHttp(
+  { text: siteText, user: strangerUser, allowedIds: allowedGosakiWriters },
+  readBody,
+  "stranger-token",
+);
+assert(
+  "user without gosaki write is 403 before github",
+  stranger.status === 403 &&
+    stranger.payload.error === "Forbidden" &&
+    stranger.calls.canWrite === 1 &&
+    stranger.calls.slug === "gosaki-piano" &&
+    stranger.calls.githubAuth === 0 &&
+    stranger.calls.githubGet === 0 &&
+    stranger.calls.githubUpdate === 0,
+);
+
+const otherSite = await runLinkHttp(
+  { text: siteText, user: otherSiteUser, allowedIds: allowedGosakiWriters },
+  { siteSlug: "other-site", action: "save", expectedSha: "sha-site", document: parsed.document },
+  "other-site-token",
+);
+assert(
+  "owner of another site cannot edit gosaki",
+  otherSite.status === 403 &&
+    otherSite.calls.slug === "gosaki-piano" &&
+    otherSite.calls.githubAuth === 0 &&
+    otherSite.calls.githubGet === 0 &&
+    otherSite.calls.githubUpdate === 0,
+);
+
+const conflictHttp = await runLinkHttp(
+  { text: siteText, sha: "current-sha", user: ownerUser, allowedIds: allowedGosakiWriters },
+  { siteSlug: "gosaki-piano", action: "save", expectedSha: "stale-sha", document: ownerEdited },
+  "owner-token",
+);
+assert(
+  "site write keeps the sha conflict guard",
+  conflictHttp.status === 409 &&
+    conflictHttp.payload.retry === false &&
+    conflictHttp.calls.githubGet === 1 &&
+    conflictHttp.calls.githubUpdate === 0 &&
+    conflictHttp.github.state.sha === "current-sha",
+);
 
 assert("401 load failure", describeLinkLoadFailure({ httpStatus: 401 }) === "ログインが必要です。最新データを取得できないため保存できません。");
 assert("403 load failure", describeLinkLoadFailure({ httpStatus: 403 }) === "最新データを取得する権限がありません。保存できません。");

@@ -2,19 +2,19 @@
   "siteSlug": "gosaki-piano",
   "items": [
     {
-      "id": "link-02",
-      "name": "ごさきりかこTrio グッズ購入サイト<suzuri>",
-      "url": "https://suzuri.jp/gosakirikakotrio",
-      "description": "2021年に作ったグッズを販売中。",
+      "id": "link-01",
+      "name": "​ごさきりかこTrio​ official web site",
+      "url": "https://gosakirikakotrio.wixsite.com/gosakirikakotrio",
+      "description": "drums鈴木梨花子と私が双頭リーダーで活動しているpiano trio。",
       "target": "_blank",
       "sortOrder": 10,
       "published": true
     },
     {
-      "id": "link-01",
-      "name": "​ごさきりかこTrio​ official web site",
-      "url": "https://gosakirikakotrio.wixsite.com/gosakirikakotrio",
-      "description": "drums鈴木梨花子と私が双頭リーダーで活動しているpiano trio。",
+      "id": "link-02",
+      "name": "ごさきりかこTrio グッズ購入サイト<suzuri>",
+      "url": "https://suzuri.jp/gosakirikakotrio",
+      "description": "2021年に作ったグッズを販売中。",
       "target": "_blank",
       "sortOrder": 20,
       "published": true

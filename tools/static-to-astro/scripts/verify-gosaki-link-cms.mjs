@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  acceptLinkEditorDocument,
   assertGosakiLinkEndpoint,
   assertGosakiLinkSupabaseHost,
   executeLinkSave,
@@ -753,6 +754,65 @@ assert("network load failure", describeLinkLoadFailure({ httpStatus: 502, indete
 assert("other load failure", describeLinkLoadFailure({ httpStatus: 422, error: "current file invalid" }).includes("current file invalid"));
 assert("editor shows the current read failure", editorSource.includes("if (!settled.current) return false;") && editorSource.includes("describeLinkLoadFailure(result)"));
 assert("editor does not hide the current read failure", !editorSource.includes("if (!settled.apply) return false"));
+
+const maliciousId = `link-ok"><img src=x onerror=alert(1)>`;
+const maliciousDocument = {
+  siteSlug: "gosaki-piano",
+  items: [{ ...parsed.document.items[0], id: maliciousId }],
+};
+const rejectedEditorDocument = acceptLinkEditorDocument(maliciousDocument);
+assert("malicious link id is rejected before render", rejectedEditorDocument.ok === false && !rejectedEditorDocument.document);
+assert("rejection does not echo the malicious id", !String(rejectedEditorDocument.error).includes(maliciousId));
+const acceptedEditorDocument = acceptLinkEditorDocument(parsed.document);
+assert(
+  "normal link document is still accepted",
+  acceptedEditorDocument.ok === true &&
+    acceptedEditorDocument.document.items.length === parsed.document.items.length &&
+    acceptedEditorDocument.document.items[0].id === parsed.document.items[0].id,
+);
+assert("editor validates an edge document before drawing it", editorSource.includes("acceptLinkEditorDocument(result.document)"));
+assert("editor validates the post-save read before drawing it", editorSource.includes("acceptLinkEditorDocument(refreshed.document)"));
+assert("editor puts the item id in a text node", editorSource.includes("idCode.textContent = item.id"));
+assert("editor no longer builds items with innerHTML", !editorSource.includes("innerHTML"));
+assert(
+  "unconfirmed save tells the operator to reload and does not retry",
+  editorSource.includes("画面の内容は最新とは限りません。再読み込みしてください。自動では再試行しません。") &&
+    editorSource.includes("retry: false"),
+);
+assert(
+  "an unconfirmed save is not described as a failed save",
+  editorSource.includes("result.indeterminate === true") &&
+    editorSource.includes("setStatus(result.error || UNCONFIRMED_SAVE_MESSAGE, \"error\")"),
+);
+assert(
+  "invalid refreshed document is not copied onto the screen",
+  !/acceptLinkEditorDocument\(refreshed\.document\)[\s\S]{0,500}cloneDocument\(refreshed\.document\)/.test(editorSource),
+);
+
+const scriptPayload = {
+  title: "</script><script>alert(1)</script>",
+  note: "行\u2028区切り\u2029と<suzuri>",
+};
+const scriptEmbedded = embedJsonForHtmlScript(scriptPayload);
+assert("json embed cannot contain a raw tag", !scriptEmbedded.toLowerCase().includes("</script") && !scriptEmbedded.includes("<"));
+assert("json embed round-trips through JSON.parse", JSON.stringify(JSON.parse(scriptEmbedded)) === JSON.stringify(scriptPayload));
+
+const productionJsonPanels = [
+  "templates/admin-cms/gosaki/components/AdminGosakiStagingDiscographyContentPanel.astro",
+  "templates/admin-cms/gosaki/components/AdminGosakiStagingScheduleContentPanel.astro",
+  "templates/admin-cms/gosaki/components/AdminGosakiStagingYoutubeContentPanel.astro",
+  "templates/admin-cms/gosaki/components/AdminGosakiStagingLinkContentPanel.astro",
+];
+for (const rel of productionJsonPanels) {
+  const src = fs.readFileSync(path.join(toolRoot, rel), "utf8");
+  assert(`${rel} escapes script-breaking json`, src.includes('.replaceAll("<", "\\\\u003c")'));
+  assert(`${rel} does not embed raw JSON.stringify in set:html`, !src.includes("set:html={JSON.stringify("));
+}
+const aboutPanel = fs.readFileSync(
+  path.join(toolRoot, "templates/admin-cms/gosaki/components/AdminGosakiStagingAboutContentPanel.astro"),
+  "utf8",
+);
+assert("about production panel has no json script embed", !aboutPanel.includes('type="application/json"'));
 
 if (failed > 0) {
   console.error(`${failed} failed`);

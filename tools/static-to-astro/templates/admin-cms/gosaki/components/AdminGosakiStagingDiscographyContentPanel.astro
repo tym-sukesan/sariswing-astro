@@ -29,6 +29,15 @@ interface Props {
   trackCount?: number;
   publicDiscographyUrl?: string;
   dryRunEndpointConfigured?: boolean;
+  /** Production admin omits this block. Local and staging verification keeps it. */
+  showDeveloperDetails?: boolean;
+}
+
+function embedJsonForHtmlScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replaceAll("<", "\\u003c")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
 }
 
 const {
@@ -38,6 +47,7 @@ const {
   trackCount = albums.reduce((n, a) => n + (a.trackCount ?? 0), 0),
   publicDiscographyUrl = "",
   dryRunEndpointConfigured = false,
+  showDeveloperDetails = true,
 } = Astro.props as Props;
 
 function display(value: string | null | undefined): string {
@@ -521,28 +531,32 @@ function display(value: string | null | undefined): string {
     type="application/json"
     id="gosaki-disc-albums-json"
     data-gosaki-disc-albums-json
-    set:html={JSON.stringify(albums)}
+    set:html={embedJsonForHtmlScript(albums)}
   />
 
-  <details class="gosaki-read-only-admin__dev-details" data-gosaki-admin-dev-details="true" hidden>
-    <summary>開発者情報</summary>
-    <p class="gosaki-admin-content-panel__meta">
-      operational edit · dry-run + gated Save wiring · Save default disabled · image edit deferred
-    </p>
-    <ul class="gosaki-discography-content-panel__dev-list">
-      {
-        albums.map((album) => (
-          <li data-band-image={album.legacyId}>
-            <code>{album.legacyId}</code>
-            {" · updated_at: "}
-            <code>{album.updatedAt ?? "—"}</code>
-            {" · cover: "}
-            <code>{album.coverImageUrl ?? "—"}</code>
-          </li>
-        ))
-      }
-    </ul>
-  </details>
+  {
+    showDeveloperDetails ? (
+      <details class="gosaki-read-only-admin__dev-details" data-gosaki-admin-dev-details="true" hidden>
+        <summary>開発者情報</summary>
+        <p class="gosaki-admin-content-panel__meta">
+          operational edit · dry-run + gated Save wiring · Save default disabled · image edit deferred
+        </p>
+        <ul class="gosaki-discography-content-panel__dev-list">
+          {
+            albums.map((album) => (
+              <li data-band-image={album.legacyId}>
+                <code>{album.legacyId}</code>
+                {" · updated_at: "}
+                <code>{album.updatedAt ?? "—"}</code>
+                {" · cover: "}
+                <code>{album.coverImageUrl ?? "—"}</code>
+              </li>
+            ))
+          }
+        </ul>
+      </details>
+    ) : null
+  }
 </section>
 
 <style>

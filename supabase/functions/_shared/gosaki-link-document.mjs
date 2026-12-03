@@ -150,6 +150,17 @@ export function validateLinkDocument(raw) {
 }
 
 /**
+ * Document the editor may render.
+ * Rejects invalid item IDs before they can be inserted into the page.
+ * @param {unknown} raw
+ */
+export function acceptLinkEditorDocument(raw) {
+  const checked = validateLinkDocument(raw);
+  if (!checked.ok) return { ok: false, error: "invalid link document" };
+  return { ok: true, document: checked.document };
+}
+
+/**
  * @param {string} text
  */
 export function parseLinkDocumentText(text) {

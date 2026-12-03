@@ -8,6 +8,7 @@ import {
   executeLinkSave,
   postGosakiLinkEdge,
   serializeLinkDocument,
+  acceptLinkEditorDocument,
   validateLinkDocument,
   createLinkRemoteLoadGate,
   describeLinkLoadFailure,
@@ -41,6 +42,8 @@ type SaveResult = {
 };
 
 const BASELINE_SHA = "local-build";
+const UNCONFIRMED_SAVE_MESSAGE =
+  "保存後の最新データを確認できません。画面の内容は最新とは限りません。再読み込みしてください。自動では再試行しません。";
 const DEFAULT_LINK_ENDPOINT = `https://${GOSAKI_LINK_GOSAKI_PROJECT_REF}.supabase.co/functions/v1/gosaki-link-save`;
 
 function cloneDocument(document: LinkDocument): LinkDocument {
@@ -124,35 +127,75 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
       const article = window.document.createElement("article");
       article.className = "gosaki-link-item";
       article.dataset.linkId = item.id;
-      article.innerHTML = `
-        <div class="gosaki-link-item__head">
-          <strong>${index + 1}</strong>
-          <span class="gosaki-link-item__badge" data-published="${item.published ? "true" : "false"}">${item.published ? "掲載中" : "非掲載"}</span>
-          <code>${item.id}</code>
-        </div>
-        <label>リンク名<input data-field="name" type="text" value=""></label>
-        <label>URL<input data-field="url" type="url" inputmode="url" value=""></label>
-        <label>紹介文<textarea data-field="description" rows="3"></textarea></label>
-        <label>開き方
-          <select data-field="target">
-            <option value="_blank">別タブ</option>
-            <option value="_self">同じタブ</option>
-          </select>
-        </label>
-        <div class="gosaki-link-item__actions">
-          <button type="button" data-action="up" ${index === 0 ? "disabled" : ""}>上へ</button>
-          <button type="button" data-action="down" ${index === items.length - 1 ? "disabled" : ""}>下へ</button>
-          <button type="button" data-action="publish">${item.published ? "非掲載" : "再掲載"}</button>
-        </div>
-      `;
-      const name = article.querySelector('[data-field="name"]');
-      const url = article.querySelector('[data-field="url"]');
-      const description = article.querySelector('[data-field="description"]');
-      const target = article.querySelector('[data-field="target"]');
-      if (name instanceof HTMLInputElement) name.value = item.name;
-      if (url instanceof HTMLInputElement) url.value = item.url;
-      if (description instanceof HTMLTextAreaElement) description.value = item.description;
-      if (target instanceof HTMLSelectElement) target.value = item.target;
+
+      const head = window.document.createElement("div");
+      head.className = "gosaki-link-item__head";
+      const order = window.document.createElement("strong");
+      order.textContent = String(index + 1);
+      const badge = window.document.createElement("span");
+      badge.className = "gosaki-link-item__badge";
+      badge.dataset.published = item.published ? "true" : "false";
+      badge.textContent = item.published ? "掲載中" : "非掲載";
+      const idCode = window.document.createElement("code");
+      idCode.textContent = item.id;
+      head.append(order, badge, idCode);
+
+      const name = window.document.createElement("input");
+      name.dataset.field = "name";
+      name.type = "text";
+      name.value = item.name;
+      const nameLabel = window.document.createElement("label");
+      nameLabel.append("リンク名", name);
+
+      const url = window.document.createElement("input");
+      url.dataset.field = "url";
+      url.type = "url";
+      url.inputMode = "url";
+      url.value = item.url;
+      const urlLabel = window.document.createElement("label");
+      urlLabel.append("URL", url);
+
+      const description = window.document.createElement("textarea");
+      description.dataset.field = "description";
+      description.rows = 3;
+      description.value = item.description;
+      const descriptionLabel = window.document.createElement("label");
+      descriptionLabel.append("紹介文", description);
+
+      const target = window.document.createElement("select");
+      target.dataset.field = "target";
+      for (const [value, label] of [
+        ["_blank", "別タブ"],
+        ["_self", "同じタブ"],
+      ] as const) {
+        const option = window.document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        target.append(option);
+      }
+      target.value = item.target;
+      const targetLabel = window.document.createElement("label");
+      targetLabel.append("開き方", target);
+
+      const actions = window.document.createElement("div");
+      actions.className = "gosaki-link-item__actions";
+      const up = window.document.createElement("button");
+      up.type = "button";
+      up.dataset.action = "up";
+      up.textContent = "上へ";
+      up.disabled = index === 0;
+      const down = window.document.createElement("button");
+      down.type = "button";
+      down.dataset.action = "down";
+      down.textContent = "下へ";
+      down.disabled = index === items.length - 1;
+      const publish = window.document.createElement("button");
+      publish.type = "button";
+      publish.dataset.action = "publish";
+      publish.textContent = item.published ? "非掲載" : "再掲載";
+      actions.append(up, down, publish);
+
+      article.append(head, nameLabel, urlLabel, descriptionLabel, targetLabel, actions);
       list.append(article);
     });
 
@@ -287,8 +330,20 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
       showVersions();
       return false;
     }
-    document = cloneDocument(result.document);
-    baseline = cloneDocument(result.document);
+    const accepted = acceptLinkEditorDocument(result.document);
+    if (!accepted.ok) {
+      document = { siteSlug: GOSAKI_LINK_SITE_SLUG, items: [] };
+      baseline = cloneDocument(document);
+      expectedSha = "";
+      ready = false;
+      if (saveButton instanceof HTMLButtonElement) saveButton.disabled = true;
+      render();
+      setStatus("リンクデータの形式が正しくないため、表示を中止しました。", "error");
+      showVersions();
+      return false;
+    }
+    document = cloneDocument(accepted.document as LinkDocument);
+    baseline = cloneDocument(accepted.document as LinkDocument);
     expectedSha = result.sha;
     ready = true;
     if (saveButton instanceof HTMLButtonElement) saveButton.disabled = false;
@@ -345,12 +400,24 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
       return {
         ok: false,
         httpStatus: 502,
-        error: "保存後の最新データを確認できません。成功とは表示しません。再読み込みしてください。",
+        error: UNCONFIRMED_SAVE_MESSAGE,
         indeterminate: true,
         retry: false,
       };
     }
-    return { ...saved, sha: refreshed.sha, document: refreshed.document };
+    const accepted = acceptLinkEditorDocument(refreshed.document);
+    if (!accepted.ok) {
+      ready = false;
+      expectedSha = "";
+      return {
+        ok: false,
+        httpStatus: 422,
+        error: UNCONFIRMED_SAVE_MESSAGE,
+        indeterminate: true,
+        retry: false,
+      };
+    }
+    return { ...saved, sha: refreshed.sha, document: accepted.document };
   }
 
   root.addEventListener("click", async (event) => {
@@ -436,17 +503,33 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
     try {
       const result = await save();
       if (result.ok && result.saveReadiness === "saved" && result.document && result.sha) {
-        document = cloneDocument(result.document);
-        baseline = cloneDocument(result.document);
-        expectedSha = result.sha;
-        render();
-        setStatus("保存しました。公開サイトはまだ更新していません。", "ok");
+        const accepted = acceptLinkEditorDocument(result.document);
+        if (!accepted.ok) {
+          expectedSha = "";
+          ready = false;
+          setStatus(UNCONFIRMED_SAVE_MESSAGE, "error");
+        } else {
+          document = cloneDocument(accepted.document as LinkDocument);
+          baseline = cloneDocument(document);
+          expectedSha = result.sha;
+          ready = true;
+          render();
+          setStatus("保存しました。公開サイトはまだ更新していません。", "ok");
+        }
       } else if (result.ok && result.document && result.sha) {
-        document = cloneDocument(result.document);
-        baseline = cloneDocument(result.document);
-        expectedSha = result.sha;
-        render();
-        setStatus("変更がないため、保存先は更新していません。", "ok");
+        const accepted = acceptLinkEditorDocument(result.document);
+        if (!accepted.ok) {
+          expectedSha = "";
+          ready = false;
+          setStatus(UNCONFIRMED_SAVE_MESSAGE, "error");
+        } else {
+          document = cloneDocument(accepted.document as LinkDocument);
+          baseline = cloneDocument(document);
+          expectedSha = result.sha;
+          ready = true;
+          render();
+          setStatus("変更がないため、保存先は更新していません。", "ok");
+        }
       } else if (result.ok && mode === "mock" && result.saveReadiness === "saved") {
         baseline = cloneDocument(document);
         expectedSha = result.sha || expectedSha;
@@ -457,6 +540,8 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
         setStatus("他の保存と競合しました。最新の内容を確認してから、もう一度やりなおしてください。自動では再試行しません。", "error");
       } else if (result.httpStatus === 401) {
         setStatus("ログインが必要です。保存していません。", "error");
+      } else if (result.indeterminate === true) {
+        setStatus(result.error || UNCONFIRMED_SAVE_MESSAGE, "error");
       } else {
         setStatus(`保存できませんでした。${result.error || "エラー"}`, "error");
       }
@@ -464,7 +549,7 @@ export function initGosakiLinkEditor(root: HTMLElement): void {
     } finally {
       saving = false;
       if (saveButton instanceof HTMLButtonElement) {
-        saveButton.disabled = mode !== "mock" && !loadGate.allowSave();
+        saveButton.disabled = !ready || (mode !== "mock" && !loadGate.allowSave());
         saveButton.textContent = "保存";
       }
     }

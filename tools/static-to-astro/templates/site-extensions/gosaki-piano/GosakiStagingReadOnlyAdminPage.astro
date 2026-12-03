@@ -326,6 +326,7 @@ const showClientScript = true;
               trackCount={discographyEditor.trackCount ?? 0}
               publicDiscographyUrl={publicDiscographyUrl}
               dryRunEndpointConfigured={Boolean(discographyDryRunEndpoint)}
+              showDeveloperDetails={!isProductionAdmin}
             />
           ) : null}
 

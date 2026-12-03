@@ -22,7 +22,7 @@ function isPageAuthInteractive(): boolean {
   return isStagingAuthInteractiveFromPageConfig(pageConfig);
 }
 
-const MIN_PASSWORD_LENGTH = 8;
+const MIN_PASSWORD_LENGTH = 12;
 
 function setError(message: string): void {
   const el = document.getElementById("staging-reset-password-error");

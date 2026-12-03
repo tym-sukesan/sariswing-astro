@@ -7,7 +7,20 @@
 export const GOSAKI_PRODUCTION_PASSWORD_RESET_REDIRECT =
   "https://www.gosaki-piano.com/admin/reset-password/";
 
-export const GOSAKI_PASSWORD_MIN_LENGTH = 8;
+export const GOSAKI_PASSWORD_MIN_LENGTH = 12;
+
+/**
+ * Client-side minimum check for the reset form.
+ * Returns the error to show, or null when the password is long enough.
+ * @param {string} password
+ * @returns {string | null}
+ */
+export function gosakiResetPasswordLengthError(password) {
+  if (String(password ?? "").length < GOSAKI_PASSWORD_MIN_LENGTH) {
+    return `パスワードは${GOSAKI_PASSWORD_MIN_LENGTH}文字以上で入力してください。`;
+  }
+  return null;
+}
 
 /**
  * @param {string} hash
@@ -168,7 +181,7 @@ export function formatPasswordUpdateError(message) {
     return "以前と違うパスワードにしてください。";
   }
   if (lower.includes("weak") || lower.includes("at least") || lower.includes("should be")) {
-    return "パスワードの条件を満たしていません。8文字以上で、推測されにくいものにしてください。";
+    return `パスワードの条件を満たしていません。${GOSAKI_PASSWORD_MIN_LENGTH}文字以上で、推測されにくいものにしてください。`;
   }
   return "保存できませんでした。もう一度お試しください。";
 }

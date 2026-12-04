@@ -335,11 +335,12 @@ assert("deploy retries after auth event", deployTs.includes('addEventListener("g
 assert("deploy waits for shared admin client", deployTs.includes("waitForSharedAdminClient"));
 assert("deploy does not lock the first null token", !deployTs.includes("if (!token) {\n      message.textContent = LOGIN_READY_MESSAGE;\n      button.disabled = true;\n      return;\n    }"));
 assert(
-  "supabase cdn is classic inline before auth",
-  adminPage.includes(
-    'is:inline\n        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"',
-  ) &&
-    adminPage.indexOf("cdn.jsdelivr.net/npm/@supabase/supabase-js") <
+  "supabase umd is classic inline before auth",
+  adminPage.includes("is:inline") &&
+    adminPage.includes("src={supabaseUmdSrc}") &&
+    adminPage.includes("integrity={GOSAKI_SUPABASE_UMD_INTEGRITY}") &&
+    !adminPage.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js") &&
+    adminPage.indexOf("src={supabaseUmdSrc}") <
       adminPage.indexOf("Auth wiring must not depend on YouTube dry-run DOM"),
 );
 assert("portal-only init", adminPage.includes('dataset.gosakiAdminPage === "portal"'));

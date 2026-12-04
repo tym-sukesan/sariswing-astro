@@ -516,6 +516,11 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
   const packagePathsSrc = path.join(templateRoot, "gosaki-package-admin-paths.ts");
   const passwordResetPageSrc = path.join(templateRoot, "GosakiAdminPasswordResetPage.astro");
   const passwordResetLibSrc = path.join(templateRoot, "gosaki-admin-password-reset.mjs");
+  const supabaseUmdVendorSrc = path.join(templateRoot, "gosaki-supabase-umd-vendor.mjs");
+  const supabaseUmdReleaseDir = path.join(templateRoot, "vendor/supabase-js/2.50.0");
+  const supabaseUmdSrc = path.join(supabaseUmdReleaseDir, "umd/supabase.js");
+  const supabaseUmdLicenseSrc = path.join(supabaseUmdReleaseDir, "LICENSE");
+  const supabaseUmdLicensesDir = path.join(supabaseUmdReleaseDir, "licenses");
   const cssSrc = path.join(templateRoot, "gosaki-staging-read-only-admin.css");
   const chromeComponents = [
     "AdminGosakiStagingNav.astro",
@@ -545,6 +550,10 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
     packagePathsSrc,
     passwordResetPageSrc,
     passwordResetLibSrc,
+    supabaseUmdVendorSrc,
+    supabaseUmdSrc,
+    supabaseUmdLicenseSrc,
+    supabaseUmdLicensesDir,
     cssSrc,
     chromeCssSrc,
   ]) {
@@ -638,7 +647,17 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
   );
   fs.copyFileSync(packagePathsSrc, packagePathsDest);
   fs.copyFileSync(passwordResetLibSrc, path.join(path.dirname(libDest), "gosaki-admin-password-reset.mjs"));
+  fs.copyFileSync(
+    supabaseUmdVendorSrc,
+    path.join(path.dirname(libDest), "gosaki-supabase-umd-vendor.mjs"),
+  );
   fs.copyFileSync(passwordResetPageSrc, path.join(outDir, "src/components/GosakiAdminPasswordResetPage.astro"));
+  const supabaseUmdPublicDir = path.join(outDir, "public/vendor/supabase-js/2.50.0");
+  const supabaseUmdDest = path.join(supabaseUmdPublicDir, "umd/supabase.js");
+  fs.mkdirSync(path.dirname(supabaseUmdDest), { recursive: true });
+  fs.copyFileSync(supabaseUmdSrc, supabaseUmdDest);
+  fs.copyFileSync(supabaseUmdLicenseSrc, path.join(supabaseUmdPublicDir, "LICENSE"));
+  fs.cpSync(supabaseUmdLicensesDir, path.join(supabaseUmdPublicDir, "licenses"), { recursive: true });
   fs.copyFileSync(cssSrc, cssDest);
   fs.copyFileSync(chromeCssSrc, chromeCssDest);
 

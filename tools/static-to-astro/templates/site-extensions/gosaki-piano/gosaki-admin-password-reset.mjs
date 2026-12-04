@@ -9,6 +9,10 @@ export const GOSAKI_PRODUCTION_PASSWORD_RESET_REDIRECT =
 
 export const GOSAKI_PASSWORD_MIN_LENGTH = 12;
 
+/** Shown when the self-hosted Supabase library does not load. The recovery URL stays intact. */
+export const GOSAKI_SUPABASE_LIBRARY_LOAD_FAILURE_MESSAGE =
+  "認証ライブラリの読み込みに失敗しました。ページを再読み込みしてください。";
+
 /**
  * Client-side minimum check for the reset form.
  * Returns the error to show, or null when the password is long enough.

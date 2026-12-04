@@ -12,6 +12,7 @@ import {
   gosakiResetPasswordLengthError,
   GOSAKI_PASSWORD_MIN_LENGTH,
   GOSAKI_PRODUCTION_PASSWORD_RESET_REDIRECT,
+  GOSAKI_SUPABASE_LIBRARY_LOAD_FAILURE_MESSAGE,
 } from "../templates/site-extensions/gosaki-piano/gosaki-admin-password-reset.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,6 +71,33 @@ assert(
     resetPage.includes("data-gosaki-password-reset-redirect={GOSAKI_PRODUCTION_PASSWORD_RESET_REDIRECT}"),
 );
 assert("reset page states 12 characters before the link is opened", resetPage.includes("{GOSAKI_PASSWORD_MIN_LENGTH}文字以上にしてください。"));
+const resetLoadFailure = resetPage.slice(
+  resetPage.lastIndexOf("if (!createClient)"),
+  resetPage.indexOf("const client = createClient(", resetPage.lastIndexOf("if (!createClient)")),
+);
+assert(
+  "library load failure asks for a reload",
+  GOSAKI_SUPABASE_LIBRARY_LOAD_FAILURE_MESSAGE.includes("ページを再読み込みしてください。") &&
+    resetLoadFailure.includes("GOSAKI_SUPABASE_LIBRARY_LOAD_FAILURE_MESSAGE"),
+);
+assert(
+  "library load failure does not clear the recovery address",
+  !resetLoadFailure.includes("clearAuthFromAddress") && !resetLoadFailure.includes("invalidEl"),
+);
+assert(
+  "unacceptable recovery hash still clears the address",
+  /if \(!parsed\.acceptable\) \{\s*clearAuthFromAddress\(\);\s*hide\(updateForm\);/.test(resetPage),
+);
+assert(
+  "initialized invalid recovery still clears the address",
+  /if \(ui === "invalid"\) \{\s*clearAuthFromAddress\(\);\s*show\(invalidEl\);/.test(resetPage),
+);
+assert("reset page has no CDN fallback", !resetPage.includes("cdn.jsdelivr.net"));
+assert("reset page does not log the recovery address", !/console\.(log|debug|info|warn|error)/.test(resetPage));
+assert(
+  "shared staging reset script is unchanged by this message",
+  !stagingResetClient.includes("GOSAKI_SUPABASE_LIBRARY_LOAD_FAILURE_MESSAGE"),
+);
 assert("reset inputs use the shared minimum", resetPage.includes("minlength={GOSAKI_PASSWORD_MIN_LENGTH}"));
 assert("login does not apply the reset minimum", !adminPage.includes("GOSAKI_PASSWORD_MIN_LENGTH"));
 assert(

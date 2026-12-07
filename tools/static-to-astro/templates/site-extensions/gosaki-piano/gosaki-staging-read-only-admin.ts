@@ -6,6 +6,10 @@
 import type { GosakiYoutubeEmbedConfig } from "./gosaki-youtube-embed";
 import { parseYoutubeVideoId, resolvePublishedGosakiYoutubeItems } from "./gosaki-youtube-embed";
 import { isSaveArmExactTrue } from "./save-arm-utils";
+import {
+  isGosakiLegacyContentsEdgeEnabled,
+  resolveLegacyContentsEdgeEndpoint,
+} from "./gosaki-legacy-contents-edge.mjs";
 
 export const GOSAKI_READ_ONLY_ADMIN_MARKER = "gosaki-read-only-admin";
 export const GOSAKI_STAGING_SITE_SLUG = "gosaki-piano";
@@ -74,6 +78,7 @@ export const G11C6_OPERATION_ID = "G-11c6-gosaki-youtube-url-web-save-non-dry-ru
 export const G11C6_APPROVAL_ID = "G-11c6-gosaki-youtube-url-web-save-non-dry-run-slice";
 export const G11C6_SAVE_ENABLED_DEFAULT = false as const;
 export const G11C6_SAVE_UI_ARMED_ENV = "PUBLIC_ADMIN_GOSAKI_YOUTUBE_URL_WEB_SAVE_NON_DRY_RUN_ARMED";
+export { isGosakiLegacyContentsEdgeEnabled };
 export const G11C6_SAVE_DISABLED_REASON =
   "保存は現在無効です";
 export const G11C6_CONFLICT_MESSAGE =
@@ -1301,22 +1306,27 @@ export interface GosakiDiscographyEditorSnapshot {
 }
 
 export function resolveG11c4aDryRunEndpoint(env: ImportMetaEnv): string {
-  const fromEnv = String(env.PUBLIC_GOSAKI_YOUTUBE_URL_DRY_RUN_ENDPOINT ?? "").trim();
-  if (fromEnv) return fromEnv;
-  return G11C4A_STAGING_DRY_RUN_ENDPOINT;
+  return resolveLegacyContentsEdgeEndpoint(
+    env,
+    env.PUBLIC_GOSAKI_YOUTUBE_URL_DRY_RUN_ENDPOINT,
+    G11C4A_STAGING_DRY_RUN_ENDPOINT,
+  );
 }
 
 export function resolveG11c6aSaveEndpoint(env: ImportMetaEnv): string {
-  const fromEnv = String(env.PUBLIC_GOSAKI_YOUTUBE_URL_SAVE_ENDPOINT ?? "").trim();
-  if (fromEnv) return fromEnv;
-  return G11C6A_STAGING_SAVE_ENDPOINT;
+  return resolveLegacyContentsEdgeEndpoint(
+    env,
+    env.PUBLIC_GOSAKI_YOUTUBE_URL_SAVE_ENDPOINT,
+    G11C6A_STAGING_SAVE_ENDPOINT,
+  );
 }
 
 export function isG11c6aSaveEnabled(env: ImportMetaEnv): boolean {
+  if (!isGosakiLegacyContentsEdgeEnabled(env)) return false;
   return isSaveArmExactTrue(env.PUBLIC_ADMIN_GOSAKI_YOUTUBE_URL_WEB_SAVE_NON_DRY_RUN_ARMED);
 }
 
-/** Opt-in Supabase YouTube path. Default false — Contents G-11c* path unchanged. */
+/** Opt-in Supabase YouTube path. Default false. Legacy Contents endpoints stay off unless explicitly enabled. */
 export function isGosakiYoutubeSupabasePathEnabled(env: ImportMetaEnv | Record<string, unknown>): boolean {
   return String((env as Record<string, unknown>)[YOUTUBE_SUPABASE_PATH_ENABLED_ENV] ?? "").trim() === "true";
 }
@@ -1990,22 +2000,27 @@ export type AboutContentFormSnapshot = {
 };
 
 export function resolveG12aAboutDryRunEndpoint(env: ImportMetaEnv): string {
-  const fromEnv = String(env.PUBLIC_GOSAKI_ABOUT_CONTENT_DRY_RUN_ENDPOINT ?? "").trim();
-  if (fromEnv) return fromEnv;
-  return G12A_ABOUT_DRY_RUN_ENDPOINT;
+  return resolveLegacyContentsEdgeEndpoint(
+    env,
+    env.PUBLIC_GOSAKI_ABOUT_CONTENT_DRY_RUN_ENDPOINT,
+    G12A_ABOUT_DRY_RUN_ENDPOINT,
+  );
 }
 
 export function resolveG12aAboutSaveEndpoint(env: ImportMetaEnv): string {
-  const fromEnv = String(env.PUBLIC_GOSAKI_ABOUT_CONTENT_SAVE_ENDPOINT ?? "").trim();
-  if (fromEnv) return fromEnv;
-  return G12A_ABOUT_SAVE_ENDPOINT;
+  return resolveLegacyContentsEdgeEndpoint(
+    env,
+    env.PUBLIC_GOSAKI_ABOUT_CONTENT_SAVE_ENDPOINT,
+    G12A_ABOUT_SAVE_ENDPOINT,
+  );
 }
 
 export function isG12aAboutSaveEnabled(env: ImportMetaEnv): boolean {
+  if (!isGosakiLegacyContentsEdgeEnabled(env)) return false;
   return isSaveArmExactTrue(env.PUBLIC_ADMIN_GOSAKI_ABOUT_CONTENT_WEB_SAVE_NON_DRY_RUN_ARMED);
 }
 
-/** Opt-in Supabase About path. Default false — Contents G-12a path unchanged. */
+/** Opt-in Supabase About path. Default false. Legacy Contents endpoints stay off unless explicitly enabled. */
 export function isGosakiAboutSupabasePathEnabled(
   env: ImportMetaEnv | Record<string, unknown>,
 ): boolean {

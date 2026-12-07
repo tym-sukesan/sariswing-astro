@@ -54,7 +54,10 @@ function display(value: string | null | undefined): string {
   return t || "—";
 }
 
-const eventsJson = JSON.stringify(events);
+const eventsJson = JSON.stringify(events)
+  .replaceAll("<", "\\u003c")
+  .replaceAll("\u2028", "\\u2028")
+  .replaceAll("\u2029", "\\u2029");
 ---
 
 <section

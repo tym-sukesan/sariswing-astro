@@ -7,7 +7,24 @@
 export const GOSAKI_PRODUCTION_PASSWORD_RESET_REDIRECT =
   "https://www.gosaki-piano.com/admin/reset-password/";
 
-export const GOSAKI_PASSWORD_MIN_LENGTH = 8;
+export const GOSAKI_PASSWORD_MIN_LENGTH = 12;
+
+/** Shown when the self-hosted Supabase library does not load. The recovery URL stays intact. */
+export const GOSAKI_SUPABASE_LIBRARY_LOAD_FAILURE_MESSAGE =
+  "認証ライブラリの読み込みに失敗しました。ページを再読み込みしてください。";
+
+/**
+ * Client-side minimum check for the reset form.
+ * Returns the error to show, or null when the password is long enough.
+ * @param {string} password
+ * @returns {string | null}
+ */
+export function gosakiResetPasswordLengthError(password) {
+  if (String(password ?? "").length < GOSAKI_PASSWORD_MIN_LENGTH) {
+    return `パスワードは${GOSAKI_PASSWORD_MIN_LENGTH}文字以上で入力してください。`;
+  }
+  return null;
+}
 
 /**
  * @param {string} hash
@@ -26,12 +43,18 @@ export function parseRecoveryHash(hash) {
   };
 }
 
+import {
+  GOSAKI_TURNSTILE_CAPTCHA_MESSAGE,
+  isGosakiCaptchaRejection,
+} from "./gosaki-turnstile.mjs";
+
 /**
- * @param {{ status?: number, message?: string, name?: string } | null | undefined} error
- * @returns {"ok" | "rate_limit" | "network" | "generic_success" | "generic_failure"}
+ * @param {{ status?: number, message?: string, name?: string, code?: string } | null | undefined} error
+ * @returns {"ok" | "captcha" | "rate_limit" | "network" | "generic_success" | "generic_failure"}
  */
 export function classifyResetEmailFailure(error) {
   if (!error) return "ok";
+  if (isGosakiCaptchaRejection(error)) return "captcha";
   const status = Number(error.status ?? 0);
   const message = String(error.message ?? "").toLowerCase();
   const name = String(error.name ?? "").toLowerCase();
@@ -69,9 +92,12 @@ export function classifyResetEmailFailure(error) {
 }
 
 /**
- * @param {"ok" | "rate_limit" | "network" | "generic_success" | "generic_failure"} kind
+ * @param {"ok" | "captcha" | "rate_limit" | "network" | "generic_success" | "generic_failure"} kind
  */
 export function resetEmailStatusMessage(kind) {
+  if (kind === "captcha") {
+    return GOSAKI_TURNSTILE_CAPTCHA_MESSAGE;
+  }
   if (kind === "rate_limit") {
     return "送信回数の上限に達しました。しばらく待ってからもう一度お試しください。";
   }
@@ -168,7 +194,7 @@ export function formatPasswordUpdateError(message) {
     return "以前と違うパスワードにしてください。";
   }
   if (lower.includes("weak") || lower.includes("at least") || lower.includes("should be")) {
-    return "パスワードの条件を満たしていません。8文字以上で、推測されにくいものにしてください。";
+    return `パスワードの条件を満たしていません。${GOSAKI_PASSWORD_MIN_LENGTH}文字以上で、推測されにくいものにしてください。`;
   }
   return "保存できませんでした。もう一度お試しください。";
 }

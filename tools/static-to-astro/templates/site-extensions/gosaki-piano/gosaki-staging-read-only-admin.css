@@ -840,6 +840,18 @@ body.gosaki-read-only-admin {
   max-width: 22rem;
 }
 
+.gosaki-turnstile {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.gosaki-turnstile[hidden] {
+  display: none;
+}
+
+.gosaki-turnstile-status {
+  margin: 0.35rem 0 0;
+}
+
 .gosaki-admin-compact-auth__forgot {
   margin: 0.15rem 0 0;
   font-size: 0.92rem;

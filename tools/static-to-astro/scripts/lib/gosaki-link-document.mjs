@@ -14,6 +14,7 @@ export {
   assertGosakiLinkEndpoint,
   validateHttpsUrl,
   validateLinkDocument,
+  acceptLinkEditorDocument,
   parseLinkDocumentText,
   serializeLinkDocument,
   renderPublishedLinkInnerHtml,

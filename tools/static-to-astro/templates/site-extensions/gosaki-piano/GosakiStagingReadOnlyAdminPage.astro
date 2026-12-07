@@ -18,6 +18,10 @@ import {
   GOSAKI_STAGING_ADMIN_BASE,
   GOSAKI_STAGING_ADMIN_SCHEDULE_PATH,
 } from "../lib/gosaki-package-admin-paths";
+import {
+  GOSAKI_SUPABASE_UMD_INTEGRITY,
+  gosakiSupabaseUmdSrc,
+} from "../lib/gosaki-supabase-umd-vendor.mjs";
 import youtubeConfig from "../data/gosaki-youtube-embed.json";
 import linkConfig from "../data/gosaki-link.json";
 import aboutConfig from "../data/gosaki-about-content.json";
@@ -202,6 +206,7 @@ const publicSiteUrl = resolveGosakiAdminPublicSiteUrl(import.meta.env);
 const navCurrent = page === "portal" ? "home" : page;
 /** Auth script on every admin route (including portal) so logout works everywhere. */
 const showClientScript = true;
+const supabaseUmdSrc = gosakiSupabaseUmdSrc(import.meta.env.BASE_URL);
 ---
 
 <!doctype html>
@@ -326,6 +331,7 @@ const showClientScript = true;
               trackCount={discographyEditor.trackCount ?? 0}
               publicDiscographyUrl={publicDiscographyUrl}
               dryRunEndpointConfigured={Boolean(discographyDryRunEndpoint)}
+              showDeveloperDetails={!isProductionAdmin}
             />
           ) : null}
 
@@ -364,8 +370,21 @@ const showClientScript = true;
       <>
       <script
         is:inline
-        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"
+        src={supabaseUmdSrc}
+        integrity={GOSAKI_SUPABASE_UMD_INTEGRITY}
+        crossorigin="anonymous"
       ></script>
+      <script>
+        import { installGosakiTurnstile } from "../lib/gosaki-turnstile.mjs";
+        installGosakiTurnstile({
+          siteKey: import.meta.env.PUBLIC_GOSAKI_TURNSTILE_SITE_KEY,
+          autoload: false,
+        });
+        var gosakiLoginForm = document.getElementById("gra-auth-login-form");
+        if (gosakiLoginForm && !gosakiLoginForm.hidden && window.gosakiTurnstile) {
+          window.gosakiTurnstile.mount(gosakiLoginForm.querySelector("[data-gosaki-turnstile]"));
+        }
+      </script>
     <script is:inline>
       (function () {
         var body = document.body;
@@ -440,6 +459,33 @@ const showClientScript = true;
               window.location.replace(target);
             }
           } catch (_e) {}
+        }
+
+        function gosakiCopyAuthError(error) {
+          if (!error || typeof error !== "object") return { message: String(error || "") };
+          var nested = error.error && typeof error.error === "object" ? error.error : null;
+          return {
+            message: error.message || (nested && nested.message) || "",
+            code: error.code || (nested && nested.code) || "",
+            error_code: error.error_code || (nested && nested.error_code) || "",
+            status: error.status || (nested && nested.status) || 0,
+            error: typeof error.error === "string" ? error.error : "",
+          };
+        }
+
+        function gosakiLoginErrorMessage(error) {
+          var copied = gosakiCopyAuthError(error);
+          var captchaMessage = "セキュリティ確認に失敗しました。もう一度お試しください。";
+          try {
+            if (window.gosakiTurnstile && typeof window.gosakiTurnstile.isCaptchaRejection === "function") {
+              if (window.gosakiTurnstile.isCaptchaRejection(copied)) return captchaMessage;
+              return "ログイン失敗 — 認証情報を確認してください";
+            }
+          } catch (_turnstileMessage) {}
+          var message = String(copied.message || "").toLowerCase();
+          var code = String(copied.code || copied.error_code || copied.error || "").toLowerCase();
+          if (code.indexOf("captcha") !== -1 || message.indexOf("captcha") !== -1) return captchaMessage;
+          return "ログイン失敗 — 認証情報を確認してください";
         }
 
         function updateLoginButton() {
@@ -526,6 +572,16 @@ const showClientScript = true;
           clearPasswordField();
           updateLoginButton();
           updateSignOutButton();
+          try {
+            if (
+              window.gosakiTurnstile &&
+              typeof window.gosakiTurnstile.mount === "function" &&
+              authLoginForm &&
+              !authLoginForm.hidden
+            ) {
+              window.gosakiTurnstile.mount(authLoginForm.querySelector("[data-gosaki-turnstile]"));
+            }
+          } catch (_turnstileMount) {}
           try {
             window.dispatchEvent(
               new CustomEvent("gosaki-admin-auth-changed", { detail: { signedIn: false } }),
@@ -624,8 +680,10 @@ const showClientScript = true;
         }
 
         if (authLoginForm && authEmail && authPassword) {
+          var loginSubmitInFlight = false;
           authLoginForm.addEventListener("submit", function (ev) {
             ev.preventDefault();
+            if (loginSubmitInFlight) return;
             if (!supabaseAuthConfigured) {
               setAuthUiSignedOut();
               return;
@@ -641,13 +699,35 @@ const showClientScript = true;
               setAuthUiSignedOut("ログイン機能の読み込みに失敗しました。ページを再読み込みしてください。");
               return;
             }
+            loginSubmitInFlight = true;
+            var turnstileEl = authLoginForm.querySelector("[data-gosaki-turnstile]");
+            var attempt = { send: true, captchaToken: undefined };
+            try {
+              if (window.gosakiTurnstile && typeof window.gosakiTurnstile.beginAttempt === "function") {
+                attempt = window.gosakiTurnstile.beginAttempt(turnstileEl) || attempt;
+              }
+            } catch (_turnstile) {
+              attempt = { send: true, captchaToken: undefined };
+            }
+            if (!attempt.send) {
+              loginSubmitInFlight = false;
+              return;
+            }
             if (authSignInBtn) authSignInBtn.disabled = true;
-            client.auth
-              .signInWithPassword({ email: email, password: password })
+            var credentials = { email: email, password: password };
+            if (attempt.captchaToken) {
+              credentials.options = {
+                captchaToken: attempt.captchaToken,
+              };
+            }
+            Promise.resolve()
+              .then(function () {
+                return client.auth.signInWithPassword(credentials);
+              })
               .then(function (res) {
                 clearPasswordField();
                 if (res.error) {
-                  setAuthUiSignedOut("ログイン失敗 — 認証情報を確認してください");
+                  setAuthUiSignedOut(gosakiLoginErrorMessage(res.error));
                   return;
                 }
                 setAuthUiSignedIn(
@@ -655,7 +735,16 @@ const showClientScript = true;
                   res.data.user && res.data.user.id,
                 );
               })
+              .catch(function (signInErr) {
+                setAuthUiSignedOut(gosakiLoginErrorMessage(gosakiCopyAuthError(signInErr)));
+              })
               .finally(function () {
+                try {
+                  if (window.gosakiTurnstile && typeof window.gosakiTurnstile.finishAttempt === "function") {
+                    window.gosakiTurnstile.finishAttempt(turnstileEl);
+                  }
+                } catch (_turnstileFinish) {}
+                loginSubmitInFlight = false;
                 updateLoginButton();
               });
           });

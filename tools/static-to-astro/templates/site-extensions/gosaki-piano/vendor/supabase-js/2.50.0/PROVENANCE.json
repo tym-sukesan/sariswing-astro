@@ -1,0 +1,82 @@
+{
+  "package": "@supabase/supabase-js",
+  "version": "2.50.0",
+  "license": "MIT",
+  "licenseFile": "LICENSE",
+  "licenseSha256": "334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936",
+  "acquisition": "Downloaded the published tarball from the npm registry. Package lifecycle scripts were not executed.",
+  "registry": "https://registry.npmjs.org",
+  "tarball": "https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.50.0.tgz",
+  "npmIntegrity": "sha512-M1Gd5tPaaghYZ9OjeO1iORRqbTWFEz/cF3pPubRnMPzA+A8SiUsXXWDP+DWsASZcjEcVEcVQIAF38i5wrijYOg==",
+  "tarballSha256": "b2df40a80e09540c1440695419000efd736d1cae9540481265678f2e7e9ec16c",
+  "umdPathInPackage": "dist/umd/supabase.js",
+  "publicPath": "vendor/supabase-js/2.50.0/umd/supabase.js",
+  "umdBytes": 119902,
+  "umdSha256": "64ff71fe2707291151ad102bf4b8191683ea87568af376d25249dea39e3a7260",
+  "umdSha384": "sha384-K0oxqktRvaThvYgGL4G+OK2Ih6VS6Uyu7j3+7WJgp/uWM0Yv6Xi4YEiw0BB+mPfi",
+  "bundledInUmd": [
+    {
+      "package": "@supabase/auth-js",
+      "version": "2.70.0",
+      "versionEvidence": "UMD contains const r=\"2.70.0\" and does not contain 2.68.0",
+      "npmLicenseField": "MIT",
+      "licenseFile": "licenses/auth-js-2.70.0.LICENSE",
+      "licenseSha256": "334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936",
+      "tarball": "https://registry.npmjs.org/@supabase/auth-js/-/auth-js-2.70.0.tgz",
+      "npmIntegrity": "sha512-BaAK/tOAZFJtzF1sE3gJ2FwTjLf4ky3PSvcvLGEgEmO4BSBkwWKu8l67rLLIBZPDnCyV7Owk2uPyKHa0kj5QGg==",
+      "tarballSha256": "41f00ab70f256aca92c4638e2e104c672dfabc75a43b61e3509bdffa4294f6c4"
+    },
+    {
+      "package": "@supabase/realtime-js",
+      "version": "2.11.10",
+      "versionEvidence": "UMD contains realtime-js/2.11.10",
+      "npmLicenseField": "MIT",
+      "licenseFile": "licenses/realtime-js-2.11.10.LICENSE.md",
+      "licenseSha256": "400341ae19d1175be5313b721687f2b1d6b974ecafcbea35c8cf872bc77aa514",
+      "tarball": "https://registry.npmjs.org/@supabase/realtime-js/-/realtime-js-2.11.10.tgz",
+      "npmIntegrity": "sha512-SJKVa7EejnuyfImrbzx+HaD9i6T784khuw1zP+MBD7BmJYChegGxYigPzkKX8CK8nGuDntmeSD3fvriaH0EGZA==",
+      "tarballSha256": "5d825940f47a22c4ce927e96c2694ee9e6bcbcd45ce6a20b507ebac2847edd7b"
+    },
+    {
+      "package": "@supabase/storage-js",
+      "version": "2.7.1",
+      "versionEvidence": "UMD contains storage-js/2.7.1",
+      "npmLicenseField": "MIT",
+      "distributedLicense": "The published tarball's LICENSE file is the Apache License 2.0. That file is kept verbatim.",
+      "licenseFile": "licenses/storage-js-2.7.1.LICENSE",
+      "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "tarball": "https://registry.npmjs.org/@supabase/storage-js/-/storage-js-2.7.1.tgz",
+      "npmIntegrity": "sha512-asYHcyDR1fKqrMpytAS1zjyEfvxuOIp1CIXX7ji4lHHcJKqyk+sLl/Vxgm4sN6u8zvuUtae9e4kDxQP2qrwWBA==",
+      "tarballSha256": "5fe6b6362ce29512888d3787c8be179ff40f5b37bda8d0b4e7a0afb73dec8819"
+    },
+    {
+      "package": "@supabase/postgrest-js",
+      "version": "1.19.4",
+      "versionEvidence": "Pinned by @supabase/supabase-js@2.50.0. The UMD contains the postgrest-js client header but not the literal 1.19.4.",
+      "npmLicenseField": "MIT",
+      "licenseFile": "licenses/postgrest-js-1.19.4.LICENSE",
+      "licenseSha256": "334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936",
+      "tarball": "https://registry.npmjs.org/@supabase/postgrest-js/-/postgrest-js-1.19.4.tgz",
+      "npmIntegrity": "sha512-O4soKqKtZIW3olqmbXXbKugUtByD2jPa8kL2m2c1oozAO11uCcGrRhkZL0kVxjBLrXHE0mdSkFsMj7jDSfyNpw==",
+      "tarballSha256": "06ce095d79c557bcaf83eaea1474043076bf5466e7feb885219caec245ed9291"
+    },
+    {
+      "package": "@supabase/functions-js",
+      "version": "2.4.4",
+      "versionEvidence": "Pinned by @supabase/supabase-js@2.50.0. The UMD contains FunctionsClient but not the literal 2.4.4.",
+      "npmLicenseField": "MIT",
+      "licenseFile": "licenses/functions-js-2.4.4.LICENSE",
+      "licenseSha256": "334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936",
+      "tarball": "https://registry.npmjs.org/@supabase/functions-js/-/functions-js-2.4.4.tgz",
+      "npmIntegrity": "sha512-WL2p6r4AXNGwop7iwvul2BvOtuJ1YQy8EbOd0dhG1oN1q8el/BIRSFCFnWAMM/vJJlHWLi4ad22sKbKr9mvjoA==",
+      "tarballSha256": "8d722d6ca9078d7a48b50abec630bbb372487c6b3352667b586f58fda92af00e"
+    }
+  ],
+  "declaredButNotBundledInUmd": [
+    {
+      "package": "@supabase/node-fetch",
+      "version": "2.6.15",
+      "reason": "The string node-fetch is absent from the browser UMD, so its license is not shipped with this file."
+    }
+  ]
+}

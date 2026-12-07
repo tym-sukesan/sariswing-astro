@@ -17,7 +17,10 @@ interface Props {
 }
 
 const { config, publicHomeUrl = "" } = Astro.props as Props;
-const configJson = JSON.stringify(config);
+const configJson = JSON.stringify(config)
+  .replaceAll("<", "\\u003c")
+  .replaceAll("\u2028", "\\u2028")
+  .replaceAll("\u2029", "\\u2029");
 const itemCount = Array.isArray(config.items) ? config.items.length : 0;
 ---
 

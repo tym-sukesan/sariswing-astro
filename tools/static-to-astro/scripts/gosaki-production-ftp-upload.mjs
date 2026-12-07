@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Gosaki production public-dist upload, split so HTML waits for the other files.
- * Plain FTP (ftp:ssl-allow no) is unchanged. mirror --delete is not used.
+ * Explicit FTPS is required. A failed TLS negotiation stops; plaintext is not used.
+ * mirror --delete is not used.
  * Importing this module does not connect.
  */
 
@@ -23,7 +24,11 @@ export const GOSAKI_PRODUCTION_FTP_EXCLUDED_BASENAMES = Object.freeze([
 
 export const GOSAKI_PRODUCTION_FTP_SETTINGS = Object.freeze([
   "set cmd:fail-exit true",
-  "set ftp:ssl-allow no",
+  "set ftp:ssl-allow yes",
+  "set ftp:ssl-force yes",
+  "set ftp:ssl-protect-data yes",
+  "set ssl:verify-certificate yes",
+  "set ssl:check-hostname yes",
   "set ftp:passive-mode on",
   "set net:max-retries 5",
   "set net:timeout 30",

@@ -672,8 +672,21 @@ const htmlScript = buildGosakiProductionLftpScript({
   phase: "html",
   remoteDir: "/home/users/2/example/web/gosaki",
 });
+const explicitFtps = [
+  "set ftp:ssl-allow yes",
+  "set ftp:ssl-force yes",
+  "set ftp:ssl-protect-data yes",
+  "set ssl:verify-certificate yes",
+  "set ssl:check-hostname yes",
+];
 for (const script of [assetScript, htmlScript]) {
-  assert("ftp script ssl-allow no", script.includes("set ftp:ssl-allow no"));
+  assert(
+    "ftp script requires explicit ftps",
+    explicitFtps.every((line, index) => {
+      const at = script.indexOf(line);
+      return at >= 0 && (index === 0 || at > script.indexOf(explicitFtps[index - 1]));
+    }) && !script.includes("set ftp:ssl-allow no"),
+  );
   assert("ftp script fail-exit", script.includes("set cmd:fail-exit true"));
   assert("ftp script passive", script.includes("set ftp:passive-mode on"));
   assert("ftp script clobber", script.includes("set xfer:clobber on"));
@@ -759,6 +772,8 @@ function runWorkflowUploadWithMockLftp(mode) {
       mock,
       `#!/bin/sh
 script=$(cat)
+printf '%s' "$script" | grep -F -- 'set ftp:ssl-force yes' >/dev/null || exit 1
+printf '%s' "$script" | grep -F -- 'set ftp:ssl-allow no' >/dev/null && exit 1
 phase=other
 printf '%s' "$script" | grep -F -- '--exclude-glob *.html' >/dev/null && phase=assets
 printf '%s' "$script" | grep -F -- '--include' >/dev/null && phase=html

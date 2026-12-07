@@ -3303,7 +3303,6 @@ body.wix-static-export .gosaki-home-schedule__link {
 @media (hover: hover) and (pointer: fine) {
   body.wix-static-export .gosaki-home-schedule__link:hover,
   body.wix-static-export .gosaki-home-schedule__link:focus-visible {
-    background: rgba(17, 17, 17, 0.045);
     transform: translateY(-2px);
   }
 
@@ -3338,7 +3337,6 @@ body.wix-static-export .gosaki-home-schedule__more a:focus-visible {
 
 @media (hover: none), (pointer: coarse) {
   body.wix-static-export .gosaki-home-schedule__link:hover {
-    background: transparent;
     transform: none;
   }
 

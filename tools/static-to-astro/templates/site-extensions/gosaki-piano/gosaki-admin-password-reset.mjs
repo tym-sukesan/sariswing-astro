@@ -43,12 +43,18 @@ export function parseRecoveryHash(hash) {
   };
 }
 
+import {
+  GOSAKI_TURNSTILE_CAPTCHA_MESSAGE,
+  isGosakiCaptchaRejection,
+} from "./gosaki-turnstile.mjs";
+
 /**
- * @param {{ status?: number, message?: string, name?: string } | null | undefined} error
- * @returns {"ok" | "rate_limit" | "network" | "generic_success" | "generic_failure"}
+ * @param {{ status?: number, message?: string, name?: string, code?: string } | null | undefined} error
+ * @returns {"ok" | "captcha" | "rate_limit" | "network" | "generic_success" | "generic_failure"}
  */
 export function classifyResetEmailFailure(error) {
   if (!error) return "ok";
+  if (isGosakiCaptchaRejection(error)) return "captcha";
   const status = Number(error.status ?? 0);
   const message = String(error.message ?? "").toLowerCase();
   const name = String(error.name ?? "").toLowerCase();
@@ -86,9 +92,12 @@ export function classifyResetEmailFailure(error) {
 }
 
 /**
- * @param {"ok" | "rate_limit" | "network" | "generic_success" | "generic_failure"} kind
+ * @param {"ok" | "captcha" | "rate_limit" | "network" | "generic_success" | "generic_failure"} kind
  */
 export function resetEmailStatusMessage(kind) {
+  if (kind === "captcha") {
+    return GOSAKI_TURNSTILE_CAPTCHA_MESSAGE;
+  }
   if (kind === "rate_limit") {
     return "送信回数の上限に達しました。しばらく待ってからもう一度お試しください。";
   }

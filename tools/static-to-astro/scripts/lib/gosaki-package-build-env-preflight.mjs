@@ -13,6 +13,10 @@ import {
   reportGosakiStagingAdminPublicEnvPresence,
   validateGosakiStagingAdminPublicEnv,
 } from "./gosaki-staging-admin-public-env.mjs";
+import {
+  GOSAKI_TURNSTILE_SITE_KEY_ENV,
+  assertGosakiTurnstileBuildEnv,
+} from "../../templates/site-extensions/gosaki-piano/gosaki-turnstile.mjs";
 
 /**
  * @param {string | null | undefined} siteKey
@@ -90,6 +94,14 @@ export function createGosakiResolveBuildEnv(siteKey) {
           }
       : {};
     const adminSurface = isProductionProfile ? "production" : "staging";
+    let turnstile;
+    try {
+      turnstile = assertGosakiTurnstileBuildEnv(base, ctx.profileName);
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : "Gosaki Turnstile site key was rejected");
+      throw err;
+    }
+    console.log(`${GOSAKI_TURNSTILE_SITE_KEY_ENV}:`, turnstile.presence);
     if (isProductionProfile) {
       console.log("PUBLIC_ADMIN_GOSAKI_YOUTUBE_SUPABASE_PATH_ENABLED: true (production bake)");
       console.log("PUBLIC_ADMIN_GOSAKI_ABOUT_SUPABASE_PATH_ENABLED: true (production bake)");
@@ -107,6 +119,7 @@ export function createGosakiResolveBuildEnv(siteKey) {
         PUBLIC_GOSAKI_YOUTUBE_URL_DRY_RUN_ENDPOINT: env.PUBLIC_GOSAKI_YOUTUBE_URL_DRY_RUN_ENDPOINT,
         PUBLIC_GOSAKI_ADMIN_SURFACE: adminSurface,
         ...productionAdminPathEnv,
+        [GOSAKI_TURNSTILE_SITE_KEY_ENV]: turnstile.siteKey,
       },
     };
   };

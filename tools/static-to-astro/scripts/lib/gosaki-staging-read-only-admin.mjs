@@ -516,6 +516,7 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
   const packagePathsSrc = path.join(templateRoot, "gosaki-package-admin-paths.ts");
   const passwordResetPageSrc = path.join(templateRoot, "GosakiAdminPasswordResetPage.astro");
   const passwordResetLibSrc = path.join(templateRoot, "gosaki-admin-password-reset.mjs");
+  const turnstileLibSrc = path.join(templateRoot, "gosaki-turnstile.mjs");
   const supabaseUmdVendorSrc = path.join(templateRoot, "gosaki-supabase-umd-vendor.mjs");
   const supabaseUmdReleaseDir = path.join(templateRoot, "vendor/supabase-js/2.50.0");
   const supabaseUmdSrc = path.join(supabaseUmdReleaseDir, "umd/supabase.js");
@@ -550,6 +551,7 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
     packagePathsSrc,
     passwordResetPageSrc,
     passwordResetLibSrc,
+    turnstileLibSrc,
     supabaseUmdVendorSrc,
     supabaseUmdSrc,
     supabaseUmdLicenseSrc,
@@ -647,6 +649,7 @@ export function applyGosakiStagingReadOnlyAdmin(outDir, toolRoot, options = {}) 
   );
   fs.copyFileSync(packagePathsSrc, packagePathsDest);
   fs.copyFileSync(passwordResetLibSrc, path.join(path.dirname(libDest), "gosaki-admin-password-reset.mjs"));
+  fs.copyFileSync(turnstileLibSrc, path.join(path.dirname(libDest), "gosaki-turnstile.mjs"));
   fs.copyFileSync(
     supabaseUmdVendorSrc,
     path.join(path.dirname(libDest), "gosaki-supabase-umd-vendor.mjs"),

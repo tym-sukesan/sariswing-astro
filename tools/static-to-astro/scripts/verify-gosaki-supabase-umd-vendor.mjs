@@ -158,12 +158,15 @@ assert("reset page uses BASE_URL helper", resetPage.includes("gosakiSupabaseUmdS
 assert("admin page sets SRI", adminPage.includes("integrity={GOSAKI_SUPABASE_UMD_INTEGRITY}"));
 assert("reset page sets SRI", resetPage.includes("integrity={GOSAKI_SUPABASE_UMD_INTEGRITY}"));
 assert(
-  "login call unchanged",
-  adminPage.includes(".signInWithPassword({ email: email, password: password })"),
+  "login still sends email and password",
+  adminPage.includes("signInWithPassword(credentials)") &&
+    adminPage.includes("email: email") &&
+    adminPage.includes("password: password"),
 );
 assert(
-  "reset email call unchanged",
-  resetPage.includes("resetPasswordForEmail(email, { redirectTo })"),
+  "reset email still sends redirectTo",
+  resetPage.includes("resetPasswordForEmail(email, emailOptions)") &&
+    resetPage.includes("const emailOptions: { redirectTo: string; captchaToken?: string } = { redirectTo };"),
 );
 assert("password update call unchanged", resetPage.includes("updateUser({ password })"));
 

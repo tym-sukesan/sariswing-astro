@@ -102,7 +102,9 @@ assert("reset inputs use the shared minimum", resetPage.includes("minlength={GOS
 assert("login does not apply the reset minimum", !adminPage.includes("GOSAKI_PASSWORD_MIN_LENGTH"));
 assert(
   "login still sends the typed password without a length gate",
-  adminPage.includes(".signInWithPassword({ email: email, password: password })") &&
+  adminPage.includes("signInWithPassword(credentials)") &&
+    adminPage.includes("email: email") &&
+    adminPage.includes("password: password") &&
     !/password\.length\s*</.test(adminPage),
 );
 

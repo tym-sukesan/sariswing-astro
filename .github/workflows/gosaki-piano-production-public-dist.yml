@@ -59,6 +59,7 @@ jobs:
           PUBLIC_SUPABASE_URL: ${{ secrets.GOSAKI_PRODUCTION_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.GOSAKI_PRODUCTION_SUPABASE_ANON_KEY }}
           PUBLIC_GOSAKI_PRODUCTION_DEPLOY_UI_ARMED: "true"
+          PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_GOSAKI_TURNSTILE_SITE_KEY }}
         run: |
           unset \
             PUBLIC_ADMIN_GOSAKI_YOUTUBE_URL_WEB_SAVE_NON_DRY_RUN_ARMED \
@@ -99,6 +100,12 @@ jobs:
               sys.exit(1)
           PY
 
+      - name: Guard Gosaki production package before FTP
+        working-directory: tools/static-to-astro
+        env:
+          PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_GOSAKI_TURNSTILE_SITE_KEY }}
+        run: node scripts/gosaki-production-deploy-pre-ftp-gate.mjs
+
       - name: Guard Gosaki production FTP remote dir
         env:
           GOSAKI_PRODUCTION_FTP_REMOTE_DIR: ${{ secrets.GOSAKI_PRODUCTION_FTP_REMOTE_DIR }}
@@ -119,19 +126,8 @@ jobs:
           GOSAKI_PRODUCTION_FTP_REMOTE_DIR: ${{ secrets.GOSAKI_PRODUCTION_FTP_REMOTE_DIR }}
         working-directory: tools/static-to-astro
         run: |
+          set -euo pipefail
           set +x
           node scripts/gosaki-production-ftp-remote-dir-guard.mjs
-          lftp -u "$GOSAKI_PRODUCTION_FTP_USER","$GOSAKI_PRODUCTION_FTP_PASSWORD" "$GOSAKI_PRODUCTION_FTP_HOST" <<EOF
-          set cmd:fail-exit true
-          set ftp:ssl-allow no
-          set ftp:passive-mode on
-          set net:max-retries 5
-          set net:timeout 30
-          set net:reconnect-interval-base 5
-          set net:reconnect-interval-max 30
-          set xfer:clobber on
-          cd "${GOSAKI_PRODUCTION_FTP_REMOTE_DIR}"
-          lcd output/manual-upload/gosaki-piano-production/public-dist/
-          mirror -R --verbose --parallel=3 --exclude-glob .ftpaccess --exclude-glob welcome.html --exclude-glob .htaccess ./
-          bye
-          EOF
+          node scripts/gosaki-production-ftp-upload.mjs --phase assets
+          node scripts/gosaki-production-ftp-upload.mjs --phase html

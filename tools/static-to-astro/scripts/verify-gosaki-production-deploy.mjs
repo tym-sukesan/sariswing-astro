@@ -6,8 +6,21 @@
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assessGosakiAboutPublicBuildReadForDeploy } from "./lib/gosaki-about-content.mjs";
+import {
+  GOSAKI_TURNSTILE_LOGIN_PAGES,
+  GOSAKI_TURNSTILE_RESET_EMAIL_PAGE,
+  evaluateGosakiProductionDeployPreFtpGate,
+  scanGosakiPublicDistForTurnstile,
+} from "./gosaki-production-deploy-pre-ftp-gate.mjs";
+import {
+  buildGosakiProductionLftpScript,
+  classifyGosakiProductionFtpRelativePath,
+  gosakiProductionFtpMirrorLine,
+} from "./gosaki-production-ftp-upload.mjs";
 import { GOSAKI_OPERATIONAL_CLIENT_SAVE_UI_ARMS } from "./lib/gosaki-operational-save-ui-arm-inventory.mjs";
 import {
   assessGosakiProductionFtpRemoteDir,
@@ -81,13 +94,22 @@ assert("vsbvnd STOP in workflow", workflow.includes(VSBVND));
 assert("Save arms unset", workflow.includes("PUBLIC_GOSAKI_SCHEDULE_SAVE_UI_ARMED"));
 assert("public-dist exists check", workflow.includes("public-dist"));
 assert("lftp", /\blftp\b/.test(workflow));
-assert("mirror -R", workflow.includes("mirror -R"));
+assert("phased ftp upload script", workflow.includes("gosaki-production-ftp-upload.mjs"));
 assert("no --delete", !workflow.includes("--delete"));
 assert("no --allow-delete", !workflow.includes("--allow-delete"));
 assert("no LOLIPOP_FTP_*", !/LOLIPOP_FTP_/.test(workflow));
 assert("no GOSAKI_STAGING_FTP_*", !/GOSAKI_STAGING_FTP_/.test(workflow));
 assert("uses GOSAKI_PRODUCTION_FTP_*", workflow.includes("GOSAKI_PRODUCTION_FTP_REMOTE_DIR"));
-assert("cd after connect", workflow.includes('cd "${GOSAKI_PRODUCTION_FTP_REMOTE_DIR}"'));
+assert(
+  "pre-ftp gate before upload",
+  workflow.indexOf("gosaki-production-deploy-pre-ftp-gate.mjs") < workflow.indexOf("--phase assets"),
+);
+assert(
+  "turnstile site key comes from repository variable",
+  workflow.includes("PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_GOSAKI_TURNSTILE_SITE_KEY }}"),
+);
+assert("no extra turnstile required variable", !workflow.includes("GOSAKI_TURNSTILE_REQUIRED"));
+assert("no turnstile secret env", !/TURNSTILE_SECRET|CLOUDFLARE_TURNSTILE_SECRET|CF_TURNSTILE_SECRET/.test(workflow));
 assert("remote dir guard script", workflow.includes("gosaki-production-ftp-remote-dir-guard.mjs"));
 assert("old pwd diagnostic step removed", !workflow.includes("Read-only FTP relative path"));
 assert("temporary dry-run step removed", !workflow.includes("Temporary lftp mirror -R dry-run"));
@@ -104,30 +126,13 @@ const uploadStep = uploadStart >= 0 ? workflow.slice(uploadStart) : "";
 assert("upload step present", uploadStart >= 0);
 assert("upload after lftp install", lftpInstall >= 0 && uploadStart > lftpInstall);
 assert("upload step enabled", uploadStep.length > 0 && !/^\s+if:/m.test(uploadStep));
+assert("upload set -e", uploadStep.includes("set -euo pipefail"));
 assert("upload set +x", uploadStep.includes("set +x"));
 assert("upload no set -x", !/set -x/.test(uploadStep));
-assert("upload unquoted heredoc", uploadStep.includes("<<EOF") && !uploadStep.includes("<<'EOF'"));
+assert("upload has no shell heredoc", !uploadStep.includes("<<"));
 assert("upload runs remote-dir guard", uploadStep.includes("node scripts/gosaki-production-ftp-remote-dir-guard.mjs"));
-assert("upload cmd fail-exit", uploadStep.includes("set cmd:fail-exit true"));
-assert("upload ssl-allow no", uploadStep.includes("set ftp:ssl-allow no"));
-assert("upload passive-mode", uploadStep.includes("set ftp:passive-mode on"));
-assert("upload max-retries", uploadStep.includes("set net:max-retries 5"));
-assert("upload timeout", uploadStep.includes("set net:timeout 30"));
+assert("upload assets before html", uploadStep.indexOf("--phase assets") < uploadStep.indexOf("--phase html"));
 assert("upload step timeout-minutes 5", /^\s+timeout-minutes:\s*5\s*$/m.test(uploadStep));
-assert("upload reconnect base", uploadStep.includes("set net:reconnect-interval-base 5"));
-assert("upload reconnect max", uploadStep.includes("set net:reconnect-interval-max 30"));
-assert("upload clobber", uploadStep.includes("set xfer:clobber on"));
-assert("upload cd remote dir", uploadStep.includes('cd "${GOSAKI_PRODUCTION_FTP_REMOTE_DIR}"'));
-assert(
-  "upload lcd public-dist",
-  uploadStep.includes("lcd output/manual-upload/gosaki-piano-production/public-dist/"),
-);
-assert("upload mirror -R", /^\s+mirror -R\b/m.test(uploadStep));
-assert("upload no --dry-run", !uploadStep.includes("--dry-run"));
-assert("upload parallel", uploadStep.includes("--parallel=3"));
-assert("upload exclude ftpaccess", uploadStep.includes("--exclude-glob .ftpaccess"));
-assert("upload exclude welcome", uploadStep.includes("--exclude-glob welcome.html"));
-assert("upload exclude htaccess", uploadStep.includes("--exclude-glob .htaccess"));
 assert("upload no --delete", !uploadStep.includes("--delete") && !uploadStep.includes("--allow-delete"));
 assert("upload no pwd", !/^\s+pwd\b/m.test(uploadStep));
 assert("upload no quote", !/^\s+quote\b/m.test(uploadStep));
@@ -138,18 +143,12 @@ assert("upload no LOLIPOP", !/LOLIPOP_FTP_/.test(uploadStep));
 assert("upload no staging ftp secrets", !/GOSAKI_STAGING_FTP_/.test(uploadStep));
 assert("upload no echo secrets", !/echo\s+["']?\$\{?GOSAKI_PRODUCTION_FTP_/.test(uploadStep));
 assert("upload no printenv", !/printenv|env\s*\|/.test(uploadStep));
+assert("upload no shell lftp password", !uploadStep.includes("lftp -u"));
 assert("upload gosaki host secret name only", uploadStep.includes("GOSAKI_PRODUCTION_FTP_HOST"));
 assert("upload gosaki user secret name only", uploadStep.includes("GOSAKI_PRODUCTION_FTP_USER"));
 assert("upload gosaki password secret name only", uploadStep.includes("GOSAKI_PRODUCTION_FTP_PASSWORD"));
 assert("upload gosaki remote dir secret name only", uploadStep.includes("GOSAKI_PRODUCTION_FTP_REMOTE_DIR"));
-const uploadMirrors = [...uploadStep.matchAll(/^\s*mirror\b.*$/gm)].map((match) => match[0].trim());
-assert(
-  "one upload mirror",
-  uploadMirrors.length === 1 &&
-    uploadMirrors[0] ===
-      "mirror -R --verbose --parallel=3 --exclude-glob .ftpaccess --exclude-glob welcome.html --exclude-glob .htaccess ./",
-);
-assert("upload single lftp session", (uploadStep.match(/\blftp -u\b/g) || []).length === 1);
+assert("upload two phases", (uploadStep.match(/gosaki-production-ftp-upload\.mjs --phase /g) || []).length === 2);
 assert("no service_role in workflow", !/SERVICE_ROLE/.test(workflow) || workflow.includes("unset") && workflow.includes("SUPABASE_SERVICE_ROLE_KEY"));
 assert("contents: read only", workflow.includes("contents: read"));
 assert("no Contents write permission", !/contents:\s*write/.test(workflow));
@@ -639,6 +638,461 @@ assert(
   unarmedBehavior.status === 0 && (unarmedBehavior.stdout || "").includes("PASS unarmed stays disabled"),
   `${unarmedBehavior.stdout || ""}\n${unarmedBehavior.stderr || ""}`.trim(),
 );
+
+const preservedArms = [
+  "export PUBLIC_GOSAKI_SCHEDULE_SAVE_UI_ARMED=true",
+  "export PUBLIC_GOSAKI_DISCOGRAPHY_SAVE_UI_ARMED=true",
+  "export PUBLIC_GOSAKI_DISCOGRAPHY_CREATE_UI_ARMED=true",
+  "export PUBLIC_GOSAKI_DISCOGRAPHY_SET_PUBLISHED_UI_ARMED=true",
+  "export PUBLIC_GOSAKI_DISCOGRAPHY_EXTRA_FIELDS_UI_ARMED=true",
+  "export PUBLIC_ADMIN_GOSAKI_YOUTUBE_SUPABASE_SAVE_ARMED=true",
+  "export PUBLIC_ADMIN_GOSAKI_ABOUT_SUPABASE_SAVE_UI_ARMED=true",
+  "export CMS_KIT_SITE_EMBEDS_BUILD_READ=true",
+  "export CMS_KIT_SITE_PAGE_FIELDS_BUILD_READ=true",
+];
+for (const line of preservedArms) {
+  assert(`workflow keeps ${line}`, workflow.includes(line));
+}
+assert(
+  "workflow keeps deploy ui arm",
+  workflow.includes('PUBLIC_GOSAKI_PRODUCTION_DEPLOY_UI_ARMED: "true"'),
+);
+assert(
+  "workflow still unsets contents save arms",
+  workflow.includes("PUBLIC_ADMIN_GOSAKI_YOUTUBE_URL_WEB_SAVE_NON_DRY_RUN_ARMED") &&
+    workflow.includes("PUBLIC_ADMIN_GOSAKI_ABOUT_CONTENT_WEB_SAVE_NON_DRY_RUN_ARMED") &&
+    workflow.includes("unset"),
+);
+
+const assetScript = buildGosakiProductionLftpScript({
+  phase: "assets",
+  remoteDir: "/home/users/2/example/web/gosaki",
+});
+const htmlScript = buildGosakiProductionLftpScript({
+  phase: "html",
+  remoteDir: "/home/users/2/example/web/gosaki",
+});
+for (const script of [assetScript, htmlScript]) {
+  assert("ftp script ssl-allow no", script.includes("set ftp:ssl-allow no"));
+  assert("ftp script fail-exit", script.includes("set cmd:fail-exit true"));
+  assert("ftp script passive", script.includes("set ftp:passive-mode on"));
+  assert("ftp script clobber", script.includes("set xfer:clobber on"));
+  assert("ftp script excludes ftpaccess", script.includes("--exclude-glob .ftpaccess"));
+  assert("ftp script excludes welcome", script.includes("--exclude-glob welcome.html"));
+  assert("ftp script excludes htaccess", script.includes("--exclude-glob .htaccess"));
+  assert("ftp script excludes htpasswd", script.includes("--exclude-glob .htpasswd"));
+  assert("ftp script no delete", !script.includes("--delete"));
+  assert("ftp script lcd", script.includes("lcd output/manual-upload/gosaki-piano-production/public-dist/"));
+  assert("ftp script cd guarded dir", script.includes('cd "/home/users/2/example/web/gosaki"'));
+}
+assert(
+  "asset mirror excludes html",
+  gosakiProductionFtpMirrorLine("assets") ===
+    "mirror -R --verbose --parallel=3 --exclude-glob .ftpaccess --exclude-glob welcome.html --exclude-glob .htaccess --exclude-glob .htpasswd --exclude-glob *.html ./",
+);
+assert(
+  "html mirror includes only html",
+  gosakiProductionFtpMirrorLine("html") ===
+    "mirror -R --verbose --parallel=3 --include \\.html$ --exclude-glob .ftpaccess --exclude-glob welcome.html --exclude-glob .htaccess --exclude-glob .htpasswd ./",
+);
+let rejectedRemote = false;
+try {
+  buildGosakiProductionLftpScript({ phase: "assets", remoteDir: "/" });
+} catch {
+  rejectedRemote = true;
+}
+assert("ftp script rejects root remote dir", rejectedRemote);
+
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-ftp-plan-"));
+const fixtureSource = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-ftp-src-"));
+const fixtureFiles = [
+  "vendor/js/supabase.js",
+  "_astro/index.abc.css",
+  "images/a.jpg",
+  "robots.txt",
+  "index.html",
+  "about/index.html",
+  "admin/reset-password/index.html",
+  "2026-07/index.html",
+  "welcome.html",
+  ".htaccess",
+  ".htpasswd",
+  ".ftpaccess",
+];
+for (const rel of fixtureFiles) {
+  const abs = path.join(fixtureSource, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, rel);
+}
+const buckets = { asset: [], html: [], excluded: [] };
+for (const rel of fixtureFiles) buckets[classifyGosakiProductionFtpRelativePath(rel)].push(rel);
+assert(
+  "ftp plan covers every fixture file once",
+  buckets.asset.length + buckets.html.length + buckets.excluded.length === fixtureFiles.length,
+);
+assert(
+  "ftp plan assets are the non-html files",
+  ["vendor/js/supabase.js", "_astro/index.abc.css", "images/a.jpg", "robots.txt"].every((rel) =>
+    buckets.asset.includes(rel),
+  ),
+);
+assert(
+  "ftp plan html waits behind assets",
+  ["index.html", "about/index.html", "admin/reset-password/index.html", "2026-07/index.html"].every(
+    (rel) => buckets.html.includes(rel),
+  ) && buckets.asset.every((rel) => !rel.endsWith(".html")),
+);
+assert(
+  "ftp plan keeps the previous excludes and htpasswd",
+  ["welcome.html", ".htaccess", ".htpasswd", ".ftpaccess"].every((rel) => buckets.excluded.includes(rel)),
+);
+
+function runWorkflowUploadWithMockLftp(mode) {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-mock-lftp-"));
+  const log = path.join(bin, "phases");
+  const mock = path.join(bin, "lftp");
+  if (mode === "spawn-fail") {
+    fs.writeFileSync(mock, "");
+    fs.chmodSync(mock, 0o644);
+  } else {
+    fs.writeFileSync(
+      mock,
+      `#!/bin/sh
+script=$(cat)
+phase=other
+printf '%s' "$script" | grep -F -- '--exclude-glob *.html' >/dev/null && phase=assets
+printf '%s' "$script" | grep -F -- '--include' >/dev/null && phase=html
+printf '%s\\n' "$phase" >> ${JSON.stringify(log)}
+if [ "$phase" = "assets" ] && [ ${JSON.stringify(mode)} = "fail-assets" ]; then exit 1; fi
+if [ "$phase" = "html" ] && [ ${JSON.stringify(mode)} = "fail-html" ]; then exit 1; fi
+exit 0
+`,
+    );
+    fs.chmodSync(mock, 0o755);
+  }
+  const result = spawnSync(
+    "bash",
+    [
+      "-c",
+      [
+        "set -euo pipefail",
+        "node scripts/gosaki-production-ftp-remote-dir-guard.mjs",
+        "node scripts/gosaki-production-ftp-upload.mjs --phase assets",
+        "node scripts/gosaki-production-ftp-upload.mjs --phase html",
+      ].join("\n"),
+    ],
+    {
+      cwd: TOOL_ROOT,
+      encoding: "utf8",
+      env: {
+        PATH: `${bin}${path.delimiter}${path.dirname(process.execPath)}${path.delimiter}/usr/bin${path.delimiter}/bin`,
+        HOME: process.env.HOME || "",
+        GOSAKI_PRODUCTION_FTP_HOST: "127.0.0.1",
+        GOSAKI_PRODUCTION_FTP_USER: "fixture-user",
+        GOSAKI_PRODUCTION_FTP_PASSWORD: "fixture-password",
+        GOSAKI_PRODUCTION_FTP_REMOTE_DIR: "/home/users/2/example/web/gosaki",
+      },
+    },
+  );
+  const phases = fs.existsSync(log)
+    ? fs.readFileSync(log, "utf8").trim().split("\n").filter(Boolean)
+    : [];
+  return { status: result.status, phases, stderr: result.stderr || "" };
+}
+const uploadSuccess = runWorkflowUploadWithMockLftp("ok");
+assert(
+  "mock lftp starts html only after assets succeed",
+  uploadSuccess.status === 0 && uploadSuccess.phases.join(",") === "assets,html",
+  uploadSuccess.phases.join(",") || uploadSuccess.stderr,
+);
+const uploadAssetFail = runWorkflowUploadWithMockLftp("fail-assets");
+assert(
+  "mock lftp asset failure does not start html",
+  uploadAssetFail.status !== 0 && uploadAssetFail.phases.join(",") === "assets",
+  uploadAssetFail.phases.join(",") || uploadAssetFail.stderr,
+);
+const uploadHtmlFail = runWorkflowUploadWithMockLftp("fail-html");
+assert(
+  "mock lftp html failure fails the deploy",
+  uploadHtmlFail.status !== 0 && uploadHtmlFail.phases.join(",") === "assets,html",
+  uploadHtmlFail.phases.join(",") || uploadHtmlFail.stderr,
+);
+const uploadSpawnFail = runWorkflowUploadWithMockLftp("spawn-fail");
+assert(
+  "mock lftp startup failure fails the deploy before html",
+  uploadSpawnFail.status !== 0 && uploadSpawnFail.phases.length === 0,
+  String(uploadSpawnFail.status),
+);
+
+const lftpBin = spawnSync("lftp", ["--version"], { encoding: "utf8" });
+if (lftpBin.status === 0) {
+  const src = fixtureSource;
+  function mirrorPhase(phase, destName) {
+    const dest = path.join(fixtureRoot, destName);
+    fs.mkdirSync(dest);
+    const script = [
+      "set cmd:fail-exit true",
+      "set ftp:ssl-allow no",
+      `open file://${dest}`,
+      `lcd ${src}`,
+      gosakiProductionFtpMirrorLine(phase),
+      "bye",
+      "",
+    ].join("\n");
+    const scriptPath = path.join(fixtureRoot, `${phase}.lftp`);
+    fs.writeFileSync(scriptPath, script);
+    return spawnSync("lftp", ["-f", scriptPath], { encoding: "utf8" });
+  }
+  const assetMirror = mirrorPhase("assets", "asset-out");
+  const htmlMirror = mirrorPhase("html", "html-out");
+  function filesUnder(dir) {
+    /** @type {string[]} */
+    const found = [];
+    const stack = [dir];
+    while (stack.length) {
+      const current = stack.pop();
+      if (!current || !fs.existsSync(current)) continue;
+      for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+        const abs = path.join(current, entry.name);
+        if (entry.isDirectory()) stack.push(abs);
+        else if (entry.isFile()) found.push(path.relative(dir, abs).split(path.sep).join("/"));
+      }
+    }
+    return found.sort();
+  }
+  const assetFiles = filesUnder(path.join(fixtureRoot, "asset-out"));
+  const htmlFiles = filesUnder(path.join(fixtureRoot, "html-out"));
+  assert(
+    "local lftp asset phase omits html and excludes",
+    assetMirror.status === 0 &&
+      assetFiles.join(",") === ["_astro/index.abc.css", "images/a.jpg", "robots.txt", "vendor/js/supabase.js"].join(","),
+    assetMirror.stderr || assetFiles.join(","),
+  );
+  assert(
+    "local lftp html phase transfers only publishable html",
+    htmlMirror.status === 0 &&
+      htmlFiles.join(",") ===
+        ["2026-07/index.html", "about/index.html", "admin/reset-password/index.html", "index.html"].join(","),
+    htmlMirror.stderr || htmlFiles.join(","),
+  );
+} else {
+  assert("local lftp mirror available", false, "lftp is not installed");
+}
+
+const siteKey = "0xDEPLOYGATEFIXTURE01";
+const gateRoot = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-deploy-gate-"));
+const gateDist = path.join(gateRoot, "public-dist");
+function writeTurnstilePackage(dist, key, options = {}) {
+  const loginKey = options.login === false ? "" : key;
+  const resetKey = options.reset === false ? "" : key;
+  const sharedKey = options.shared === true ? key : "";
+  fs.mkdirSync(path.join(dist, "_astro"), { recursive: true });
+  const page = (scriptSrc, extra = "") =>
+    `<!doctype html><script type="module" src="${scriptSrc}"></script>${extra}`;
+  for (const rel of GOSAKI_TURNSTILE_LOGIN_PAGES) {
+    const abs = path.join(dist, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, page("/_astro/admin-login.js", options.jsonKey ? `<script type="application/json">{"siteKey":"${key}"}</script>` : ""));
+  }
+  const forgotAbs = path.join(dist, GOSAKI_TURNSTILE_RESET_EMAIL_PAGE);
+  fs.mkdirSync(path.dirname(forgotAbs), { recursive: true });
+  fs.writeFileSync(forgotAbs, page("/_astro/reset-email.js"));
+  fs.writeFileSync(
+    path.join(dist, "_astro/admin-login.js"),
+    `import{a as o}from"./gosaki-turnstile.js";o({siteKey:"${loginKey}",autoload:!1});`,
+  );
+  fs.writeFileSync(
+    path.join(dist, "_astro/reset-email.js"),
+    `import{a as K}from"./gosaki-turnstile.js";K({siteKey:"${resetKey}",root:null,autoload:!0});`,
+  );
+  fs.writeFileSync(
+    path.join(dist, "_astro/gosaki-turnstile.js"),
+    `export function a(options){return options&&options.siteKey==="${sharedKey}"}`,
+  );
+  if (options.robots) fs.writeFileSync(path.join(dist, "robots.txt"), key);
+  if (options.orphan) fs.writeFileSync(path.join(dist, "_astro/unreferenced.js"), `var siteKey="${key}"`);
+  if (options.map) fs.writeFileSync(path.join(dist, "_astro/admin-login.js.map"), JSON.stringify({ sourcesContent: [key] }));
+}
+writeTurnstilePackage(gateDist, siteKey);
+fs.writeFileSync(
+  path.join(gateRoot, "ABOUT_PUBLIC_BUILD_READ_REPORT.json"),
+  `${JSON.stringify({
+    pageFieldDataSource: "supabase",
+    profileLedeOverlayApplied: false,
+    overlayOutcome: "noop_equal",
+    fieldCount: 1,
+  })}\n`,
+);
+const gateOk = evaluateGosakiProductionDeployPreFtpGate({
+  env: { PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: siteKey },
+  packageDir: gateRoot,
+});
+assert(
+  "deploy gate passes a baked key and supabase about",
+  gateOk.ok === true &&
+    gateOk.lines.includes("turnstile_presence SET") &&
+    gateOk.lines.includes("turnstile_baked true") &&
+    gateOk.lines.includes("about_build_read ok") &&
+    !gateOk.lines.join("\n").includes(siteKey),
+);
+const missingKey = evaluateGosakiProductionDeployPreFtpGate({
+  env: {},
+  packageDir: gateRoot,
+});
+assert(
+  "missing site key stops before a successful gate",
+  missingKey.ok === false &&
+    missingKey.lines.includes("turnstile_presence UNSET") &&
+    missingKey.lines.some((line) => line.includes("production deploy stopped") && line.includes("UNSET")) &&
+    !missingKey.lines.join("\n").includes(siteKey),
+);
+const testKey = "1x00000000000000000000AA";
+const testKeyGate = evaluateGosakiProductionDeployPreFtpGate({
+  env: { PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: testKey },
+  packageDir: gateRoot,
+});
+assert(
+  "test site key stops the deploy gate",
+  testKeyGate.ok === false &&
+    testKeyGate.lines.includes("turnstile_presence TEST") &&
+    !testKeyGate.lines.join("\n").includes(testKey),
+);
+fs.writeFileSync(
+  path.join(gateRoot, "ABOUT_PUBLIC_BUILD_READ_REPORT.json"),
+  `${JSON.stringify({
+    pageFieldDataSource: "json",
+    profileLedeOverlayApplied: false,
+    overlayOutcome: "skipped",
+    fieldCount: 0,
+  })}\n`,
+);
+const jsonFallback = evaluateGosakiProductionDeployPreFtpGate({
+  env: { PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: siteKey },
+  packageDir: gateRoot,
+});
+assert(
+  "about json fallback stops the deploy gate",
+  jsonFallback.ok === false &&
+    jsonFallback.lines.includes("about_build_read stop") &&
+    jsonFallback.lines.includes("about_reason json") &&
+    jsonFallback.lines.includes("turnstile_baked true"),
+);
+fs.rmSync(path.join(gateRoot, "ABOUT_PUBLIC_BUILD_READ_REPORT.json"));
+const missingReport = evaluateGosakiProductionDeployPreFtpGate({
+  env: { PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: siteKey },
+  packageDir: gateRoot,
+});
+assert(
+  "missing about report stops the deploy gate",
+  missingReport.ok === false && missingReport.lines.includes("about_reason missing"),
+);
+assert(
+  "about success accepts applied and several fields",
+  assessGosakiAboutPublicBuildReadForDeploy({
+    pageFieldDataSource: "supabase",
+    overlayOutcome: "applied",
+    profileLedeOverlayApplied: true,
+    fieldCount: 2,
+  }).ok === true,
+);
+assert(
+  "about fallback reason stops even if the source says supabase",
+  assessGosakiAboutPublicBuildReadForDeploy({
+    pageFieldDataSource: "supabase",
+    overlayOutcome: "applied",
+    profileLedeOverlayApplied: true,
+    fieldCount: 1,
+    fallbackReason: "supabase_read_failed",
+  }).ok === false,
+);
+assert(
+  "about empty supabase read stops",
+  assessGosakiAboutPublicBuildReadForDeploy({
+    pageFieldDataSource: "supabase-empty",
+    overlayOutcome: "failed",
+    profileLedeOverlayApplied: false,
+    fieldCount: 0,
+    fallbackReason: "no_published_site_page_fields_rows",
+  }).reason === "fallback",
+);
+const baked = scanGosakiPublicDistForTurnstile(gateDist, siteKey);
+assert(
+  "executed login and reset-email scripts contain the site key",
+  baked.ok === true && baked.loginBaked === 6 && baked.resetEmailBaked === true,
+);
+const robotsOnly = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-robots-only-"));
+writeTurnstilePackage(robotsOnly, siteKey, { login: false, reset: false, robots: true, orphan: true, map: true, jsonKey: true });
+const robotsScan = scanGosakiPublicDistForTurnstile(robotsOnly, siteKey);
+assert(
+  "site key outside executed admin scripts does not pass",
+  robotsScan.ok === false && robotsScan.loginBaked === 0 && robotsScan.resetEmailBaked === false,
+);
+const sharedOnly = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-shared-key-"));
+writeTurnstilePackage(sharedOnly, siteKey, { login: false, reset: false, shared: true });
+const sharedScan = scanGosakiPublicDistForTurnstile(sharedOnly, siteKey);
+assert(
+  "site key in an imported bundle counts for both paths",
+  sharedScan.ok === true && sharedScan.loginBaked === 6 && sharedScan.resetEmailBaked === true,
+);
+const loginOnly = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-login-only-"));
+writeTurnstilePackage(loginOnly, siteKey, { reset: false });
+assert(
+  "reset-email path without the site key does not pass",
+  scanGosakiPublicDistForTurnstile(loginOnly, siteKey).ok === false,
+);
+const emptyKeyGate = evaluateGosakiProductionDeployPreFtpGate({
+  env: { PUBLIC_GOSAKI_TURNSTILE_SITE_KEY: "" },
+  packageDir: gateRoot,
+});
+assert(
+  "empty site key uses a fixed deploy error",
+  emptyKeyGate.ok === false &&
+    emptyKeyGate.lines.includes("turnstile_presence UNSET") &&
+    emptyKeyGate.lines.includes("Gosaki production deploy stopped: PUBLIC_GOSAKI_TURNSTILE_SITE_KEY is UNSET") &&
+    !emptyKeyGate.lines.some((line) => line.includes("[redacted]")),
+);
+const gateSource = read("tools/static-to-astro/scripts/gosaki-production-deploy-pre-ftp-gate.mjs");
+const evaluateSource = gateSource.slice(
+  gateSource.indexOf("export function evaluateGosakiProductionDeployPreFtpGate"),
+  gateSource.indexOf("Recognizes Cloudflare's published dummy secret"),
+);
+assert(
+  "deploy gate does not use the dummy secret marker",
+  evaluateSource.length > 0 && !evaluateSource.includes("findTurnstileSecretMarker"),
+);
+const realDist = path.join(TOOL_ROOT, "output/manual-upload/gosaki-piano-production/public-dist");
+const realKey = "0xBROWSERVERIFYFIXT01";
+if (fs.existsSync(path.join(realDist, "admin/index.html"))) {
+  const realScan = scanGosakiPublicDistForTurnstile(realDist, realKey);
+  assert(
+    "existing production package bakes the site key into both paths",
+    realScan.ok === true && realScan.loginBaked === 6 && realScan.resetEmailBaked === true && !realScan.missingPage,
+  );
+  const stripped = fs.mkdtempSync(path.join(os.tmpdir(), "gosaki-stripped-package-"));
+  fs.cpSync(path.join(realDist, "admin"), path.join(stripped, "admin"), { recursive: true });
+  fs.cpSync(path.join(realDist, "_astro"), path.join(stripped, "_astro"), { recursive: true });
+  const replaceKey = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) replaceKey(abs);
+      else if (/\.(html|js|mjs)$/i.test(entry.name)) {
+        const text = fs.readFileSync(abs, "utf8");
+        if (text.includes(realKey)) fs.writeFileSync(abs, text.split(realKey).join("0xREMOVED000000000000"));
+      }
+    }
+  };
+  replaceKey(stripped);
+  fs.writeFileSync(path.join(stripped, "robots.txt"), `${realKey}\n`);
+  fs.writeFileSync(path.join(stripped, "_astro/unreferenced-only.js"), `var siteKey="${realKey}"`);
+  fs.writeFileSync(path.join(stripped, "_astro/admin-only.js.map"), realKey);
+  const strippedScan = scanGosakiPublicDistForTurnstile(stripped, realKey);
+  assert(
+    "existing package fails when the site key remains only outside executed scripts",
+    strippedScan.ok === false && strippedScan.loginBaked === 0 && strippedScan.resetEmailBaked === false,
+  );
+} else {
+  assert("existing production package available for turnstile bake", false, "public-dist missing");
+}
 
 console.log(`verify-gosaki-production-deploy: ${passes.length} passed, ${failures.length} failed`);
 for (const name of passes) console.log(`PASS ${name}`);

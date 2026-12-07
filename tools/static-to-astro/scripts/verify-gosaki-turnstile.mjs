@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { findTurnstileSecretMarker } from "./gosaki-production-deploy-pre-ftp-gate.mjs";
 import {
   classifyResetEmailFailure,
   resetEmailStatusMessage,
@@ -23,6 +24,8 @@ import {
   GOSAKI_TURNSTILE_TOKEN_TTL_MS,
   GOSAKI_TURNSTILE_UNAVAILABLE_MESSAGE,
   assertGosakiTurnstileBuildEnv,
+  assertGosakiTurnstileProductionDeployEnv,
+  assertGosakiTurnstileSiteKeyBaked,
   gosakiTurnstileBuildEnv,
   installGosakiTurnstile,
   normalizeGosakiAuthError,
@@ -116,6 +119,63 @@ assert("staging may keep an official test site key", assertGosakiTurnstileBuildE
   "staging",
 ).presence === "TEST");
 assert("production may keep an unset site key", assertGosakiTurnstileBuildEnv({}, "production").presence === "UNSET");
+let deployUnsetMessage = "";
+try {
+  assertGosakiTurnstileProductionDeployEnv({});
+} catch (err) {
+  deployUnsetMessage = err instanceof Error ? err.message : String(err);
+}
+assert(
+  "production deploy stops when the site key is unset",
+  deployUnsetMessage.includes("production deploy stopped") &&
+    deployUnsetMessage.includes("UNSET") &&
+    !deployUnsetMessage.includes(siteKey),
+);
+let deployTestMessage = "";
+try {
+  assertGosakiTurnstileProductionDeployEnv({ [GOSAKI_TURNSTILE_SITE_KEY_ENV]: testSiteKey });
+} catch (err) {
+  deployTestMessage = err instanceof Error ? err.message : String(err);
+}
+assert(
+  "production deploy stops on a test site key without logging it",
+  deployTestMessage.includes("TEST") && !deployTestMessage.includes(testSiteKey),
+);
+let deployInvalidMessage = "";
+try {
+  assertGosakiTurnstileProductionDeployEnv({ [GOSAKI_TURNSTILE_SITE_KEY_ENV]: testSecretKey });
+} catch (err) {
+  deployInvalidMessage = err instanceof Error ? err.message : String(err);
+}
+assert(
+  "production deploy stops on a test secret without logging it",
+  deployInvalidMessage.includes("INVALID") && !deployInvalidMessage.includes(testSecretKey),
+);
+const deploySet = assertGosakiTurnstileProductionDeployEnv({
+  [GOSAKI_TURNSTILE_SITE_KEY_ENV]: siteKey,
+});
+assert("production deploy keeps a real site key", deploySet.presence === "SET" && deploySet.siteKey === siteKey);
+let bakedMessage = "";
+try {
+  assertGosakiTurnstileSiteKeyBaked(0);
+} catch (err) {
+  bakedMessage = err instanceof Error ? err.message : String(err);
+}
+assert(
+  "production deploy stops when the site key was not baked",
+  bakedMessage.includes("was not baked") && !bakedMessage.includes(siteKey),
+);
+assert("baked site key count is accepted", assertGosakiTurnstileSiteKeyBaked(2) === undefined);
+assert(
+  "dummy secret marker is not a production leak scan",
+  findTurnstileSecretMarker(`prefix ${testSecretKey} suffix`) === "test-secret" &&
+    findTurnstileSecretMarker("TURNSTILE_SECRET_KEY") === "secret-name" &&
+    findTurnstileSecretMarker(siteKey) === "",
+);
+assert(
+  "published helper does not name a turnstile secret",
+  !/TURNSTILE_SECRET|CLOUDFLARE_TURNSTILE_SECRET|CF_TURNSTILE_SECRET/.test(helperSrc),
+);
 const maxSiteKey = `0x${"B".repeat(30)}`;
 const overlongSiteKey = `0x${"C".repeat(31)}`;
 assert("a 32 character site key is accepted", maxSiteKey.length === 32 && resolveGosakiTurnstileSiteKey(maxSiteKey) === maxSiteKey);

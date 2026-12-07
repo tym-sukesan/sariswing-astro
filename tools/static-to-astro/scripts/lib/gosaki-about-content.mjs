@@ -99,6 +99,45 @@ export function buildAboutPublicBuildReadEvidence(input = {}) {
 }
 
 /**
+ * Production Deploy gate for ABOUT_PUBLIC_BUILD_READ_REPORT.json.
+ * Success is a Supabase read whose overlay was applied or already equal.
+ * JSON, empty, error, blocked, and any fallbackReason stop the deploy.
+ * fieldCount may be greater than 1 when several allowlisted About fields are published.
+ * This does not compare the lede text with the JSON baseline.
+ *
+ * @param {unknown} report
+ * @returns {{ ok: true, reason: "supabase" } | { ok: false, reason: string }}
+ */
+export function assessGosakiAboutPublicBuildReadForDeploy(report) {
+  if (report == null) return { ok: false, reason: "missing" };
+  if (typeof report !== "object" || Array.isArray(report)) return { ok: false, reason: "invalid" };
+  const source = String(report.pageFieldDataSource ?? "");
+  const outcome = String(report.overlayOutcome ?? "");
+  const fieldCount = Number(report.fieldCount);
+  const fallback = report.fallbackReason == null ? "" : String(report.fallbackReason).trim();
+  const applied = report.profileLedeOverlayApplied === true;
+  const successOutcome = outcome === "applied" || outcome === "noop_equal";
+  const appliedMatches = applied === (outcome === "applied");
+  if (
+    source === "supabase" &&
+    successOutcome &&
+    Number.isFinite(fieldCount) &&
+    fieldCount >= 1 &&
+    fallback === "" &&
+    appliedMatches
+  ) {
+    return { ok: true, reason: "supabase" };
+  }
+  if (source === "json") return { ok: false, reason: "json" };
+  if (fallback) return { ok: false, reason: "fallback" };
+  if (source !== "supabase") return { ok: false, reason: source || "not-supabase" };
+  if (!successOutcome) return { ok: false, reason: outcome || "overlay" };
+  if (!Number.isFinite(fieldCount) || fieldCount < 1) return { ok: false, reason: "field-count" };
+  if (!appliedMatches) return { ok: false, reason: "overlay-flag" };
+  return { ok: false, reason: "rejected" };
+}
+
+/**
  * @param {string} outDir
  * @param {Record<string, unknown>} evidence
  */

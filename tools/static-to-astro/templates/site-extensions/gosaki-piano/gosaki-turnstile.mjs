@@ -99,8 +99,10 @@ export function gosakiTurnstileBuildEnv(env) {
 }
 
 /**
- * Production builds stop on an invalid value or a Cloudflare test key.
- * Other profiles stop on an invalid value and may keep an official test site key.
+ * Production package builds stop on an invalid value or a Cloudflare test key.
+ * An unset site key still builds, so a local production package can be verified
+ * before a key exists. Production Deploy uses
+ * assertGosakiTurnstileProductionDeployEnv, which also stops when the key is unset.
  * The thrown message never includes the key.
  *
  * @param {Record<string, unknown> | null | undefined} env
@@ -116,6 +118,33 @@ export function assertGosakiTurnstileBuildEnv(env, profileName) {
     );
   }
   return result;
+}
+
+/**
+ * Production Deploy requires a real public site key.
+ * UNSET, INVALID, and TEST all stop the deploy. The message never includes the key.
+ *
+ * @param {Record<string, unknown> | null | undefined} env
+ * @returns {{ siteKey: string, presence: "SET" }}
+ */
+export function assertGosakiTurnstileProductionDeployEnv(env) {
+  const result = gosakiTurnstileBuildEnv(env);
+  if (result.presence !== "SET") {
+    throw new Error(
+      `Gosaki production deploy stopped: ${GOSAKI_TURNSTILE_SITE_KEY_ENV} is ${result.presence}`,
+    );
+  }
+  return { siteKey: result.siteKey, presence: "SET" };
+}
+
+/**
+ * @param {number} occurrences
+ */
+export function assertGosakiTurnstileSiteKeyBaked(occurrences) {
+  const count = Number(occurrences);
+  if (!Number.isFinite(count) || count < 1) {
+    throw new Error("Gosaki production deploy stopped: site key was not baked into public-dist");
+  }
 }
 
 /**

@@ -5,33 +5,22 @@ Paste this file at the start of a new ChatGPT thread.
 ## Current phase
 
 ```txt
-Current phase: gosaki-public-footer-bottom
-Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-footer-bottom
-Branch: fix/gosaki-public-footer-bottom
-Base: origin/main 073081f7
-Scope: Gosaki public footer placement only
-DOM: header#SITE_HEADER / main.PAGES_CONTAINER / footer#SITE_FOOTER
-Implementation: body flex column, min-height 100dvh, main flex 1 0 auto
-Footer position: relative
-Short pages: footer at viewport bottom
-Long pages / open Schedule accordion: footer follows content
-Admin source / admin CSS: unchanged
-Official build:gosaki:production: PASS (local only)
-Package: output/manual-upload/gosaki-piano-production/public-dist
-MANIFEST: sourceCommit a396b567, fileCount 72, includesAdmin true, ftpAutoDeployUsed false, safeForStaticFtp true
-Public CSS: _astro/index.CbkeMflf.css contains 100dvh
-Admin CSS: unchanged, no 100dvh
-Package verifier: 113 passed, 0 failed
-Supabase host: kmjq read only
-Browser: PC and smartphone short/long/accordion PASS
-Smartphone body.scrollWidth 685: existing on production 073081f7 and pre-footer package fc819af5
-Width cause: Wix .pTvOx2.wixui-page width 980px; html.scrollWidth 390; overflow-x hidden
-Admin HTML: byte-identical to pre-footer production package on 8 admin routes
-Save UI / Deploy UI: matches production workflow and live production admin
-Admin Save/Deploy clicks: not operated
-Latest production deploy: run 50722999108, main, 073081f7, 2026-12-21T03:42:24Z
-PUSH: true
-PR: https://github.com/tym-sukesan/sariswing-astro/pull/12
+Current phase: gosaki-schedule-description-url-autolink
+Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-schedule-url-autolink
+Branch: fix/gosaki-schedule-description-url-autolink
+Base: origin/main 8c2b16d4
+Commit: d0f2f4e3
+Scope: Gosaki public schedule description URL autolink only
+Rule: link http(s) URLs anywhere in a description line
+Preserved: surrounding text, punctuation, brackets, Leader Live
+Rejected: javascript:, data:, bare https://, raw HTML insertion
+Link attrs: target=_blank rel=noopener noreferrer
+Verifier: 30 passed
+Production package: PASS, sourceCommit d0f2f4e3, fileCount 72, ftpAutoDeployUsed false
+Browser: August description links and Leader Live PASS; past schedule accordion PASS
+Admin HTML: unchanged versus previous production package
+PUSH: false
+PR: false
 MERGE: false
 DEPLOY: false
 DB write: false

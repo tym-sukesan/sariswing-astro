@@ -3573,5 +3573,30 @@ body.wix-static-export .gosaki-schedule-months--past {
   }
 }
 
+/* --- gosaki public footer viewport placement (2026-12) --- */
+/* Short pages: keep the footer at the viewport bottom. Long pages: follow content.
+   Public DOM is header / main.PAGES_CONTAINER / footer. No fixed or sticky footer. */
+html:has(body.wix-static-export) {
+  min-height: 100%;
+}
+
+body.wix-static-export {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+body.wix-static-export > #SITE_HEADER,
+body.wix-static-export > #SITE_FOOTER {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+body.wix-static-export > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
 `;
 }

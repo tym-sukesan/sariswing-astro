@@ -5,30 +5,36 @@ Paste this file at the start of a new ChatGPT thread.
 ## Current phase
 
 ```txt
-Current phase: gosaki-public-display-and-schedule-ux
-Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-display-fixes
-Branch: fix/gosaki-public-display-and-schedule-ux
-Base: origin/main e1530214
-origin/main alignment: merge-base equals origin/main; branch ahead after local commits
-Latest production deploy: run 49220377300, main, e1530214, 2026-12-14T05:34:06Z
-Scope: Gosaki-only public display and schedule UX
-Local production package: tools/static-to-astro/output/manual-upload/gosaki-piano-production/public-dist
-Package build: PASS, no FTP
-MANIFEST: sourceCommit fc819af5, fileCount 72, includesAdmin true, ftpAutoDeployUsed false
-Admin source vs origin/main: unchanged
-Generated /admin/: 7/8 HTML identical; admin/about baked band-name CSS follows public About JSON
-Leader Live: badge under the event title
-Past schedule button: 15px
-Shared CSS source: unchanged; generated CSS is gitignored output
-Diff: Gosaki-only plus AI docs
+Current phase: gosaki-public-footer-bottom
+Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-footer-bottom
+Branch: fix/gosaki-public-footer-bottom
+Base: origin/main 073081f7
+Scope: Gosaki public footer placement only
+DOM: header#SITE_HEADER / main.PAGES_CONTAINER / footer#SITE_FOOTER
+Implementation: body flex column, min-height 100dvh, main flex 1 0 auto
+Footer position: relative
+Short pages: footer at viewport bottom
+Long pages / open Schedule accordion: footer follows content
+Admin source / admin CSS: unchanged
+Official build:gosaki:production: PASS (local only)
+Package: output/manual-upload/gosaki-piano-production/public-dist
+MANIFEST: sourceCommit a396b567, fileCount 72, includesAdmin true, ftpAutoDeployUsed false, safeForStaticFtp true
+Public CSS: _astro/index.CbkeMflf.css contains 100dvh
+Admin CSS: unchanged, no 100dvh
+Package verifier: 113 passed, 0 failed
+Supabase host: kmjq read only
+Browser: PC and smartphone short/long/accordion PASS
+Smartphone body.scrollWidth 685: existing on production 073081f7 and pre-footer package fc819af5
+Width cause: Wix .pTvOx2.wixui-page width 980px; html.scrollWidth 390; overflow-x hidden
+Admin HTML: byte-identical to pre-footer production package on 8 admin routes
+Save UI / Deploy UI: matches production workflow and live production admin
+Admin Save/Deploy clicks: not operated
+Latest production deploy: run 50722999108, main, 073081f7, 2026-12-21T03:42:24Z
 PUSH: true
-PR: https://github.com/tym-sukesan/sariswing-astro/pull/11
+PR: https://github.com/tym-sukesan/sariswing-astro/pull/12
 MERGE: false
 DEPLOY: false
 DB write: false
-Production workflow: gosaki-piano-production-public-dist.yml is workflow_dispatch only and requires refs/heads/main
-Push/PR/merge auto-deploy: false
-Rollback after later merge/deploy: revert on main, then separately approved workflow_dispatch; --delete remains off
 ```
 
 

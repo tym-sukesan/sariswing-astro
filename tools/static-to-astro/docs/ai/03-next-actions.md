@@ -1,9 +1,9 @@
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Project: Static-to-Astro CMS / Musician CMS Kit
 
 ## 0. Current next actions（直近）
 
-0. **Gosaki public footer placement PR is open against `main`.** https://github.com/tym-sukesan/sariswing-astro/pull/12 · worktree `/Users/toyamayusuke/sariswing-astro-gosaki-footer-bottom`, branch `fix/gosaki-public-footer-bottom`, based on `origin/main` `073081f7`. Smartphone `body.scrollWidth` 685 matches current production and the pre-footer package. Generated admin Save UI and Deploy UI match the current production workflow and the live admin. Do not merge, dispatch `gosaki-piano-production-public-dist.yml`, FTP, write DB, or publish until a separate approval.
+0. **Gosaki schedule description URL autolink final verification PASS.** Spec is frozen. https://github.com/tym-sukesan/sariswing-astro/pull/13 · worktree `/Users/toyamayusuke/sariswing-astro-gosaki-schedule-url-autolink`, branch `fix/gosaki-schedule-description-url-autolink`, HEAD `384b410c`, based on latest `origin/main` `8c2b16d4`. Production public-dist generated locally, package verifier 113 passed, public Schedule/Home pages checked, admin HTML unchanged. Do not merge, dispatch `gosaki-piano-production-public-dist.yml`, FTP, write DB, or publish until a separate approval.
 
 0. **Discography cover optimization is ready for review.** `READY_FOR_COVER_UPLOAD_OPTIMIZATION_REVIEW: true`. The existing Storage INSERT template is unchanged in its predicates and is still not applied. Browser 12MB / 2MB checks are not the server guarantee. Do not apply SQL, upload to Storage, commit, push, or run the production workflow until a separate approval.
 

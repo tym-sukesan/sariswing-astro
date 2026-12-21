@@ -41,25 +41,104 @@ function formatBaseLayoutOpen(props) {
   return `<BaseLayout\n${lines.join("\n")}\n>`;
 }
 
+/** Accept only absolute http(s) URLs with a host. */
+export function isSafeGosakiScheduleHttpUrl(value) {
+  const raw = String(value || "").trim();
+  if (!/^https?:\/\//i.test(raw)) return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    if (!parsed.hostname) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function countScheduleUrlChar(text, ch) {
+  let count = 0;
+  for (const current of text) {
+    if (current === ch) count += 1;
+  }
+  return count;
+}
+
+/** Drop trailing punctuation that is not part of the URL itself. */
+export function trimGosakiScheduleUrlCandidate(value) {
+  let url = String(value || "");
+  const trailing = ".,;:!?。、，．！？:;";
+  while (url.length) {
+    const last = url[url.length - 1];
+    if (trailing.includes(last) || last === '"' || last === "'" || last === "”" || last === "’") {
+      url = url.slice(0, -1);
+      continue;
+    }
+    if (last === ")" && countScheduleUrlChar(url, "(") < countScheduleUrlChar(url, ")")) {
+      url = url.slice(0, -1);
+      continue;
+    }
+    if (last === "]" && countScheduleUrlChar(url, "[") < countScheduleUrlChar(url, "]")) {
+      url = url.slice(0, -1);
+      continue;
+    }
+    if (last === "}" && countScheduleUrlChar(url, "{") < countScheduleUrlChar(url, "}")) {
+      url = url.slice(0, -1);
+      continue;
+    }
+    if (last === "）" && countScheduleUrlChar(url, "（") < countScheduleUrlChar(url, "）")) {
+      url = url.slice(0, -1);
+      continue;
+    }
+    if (last === "」" || last === "』" || last === "】" || last === "〕" || last === "〉" || last === "》") {
+      url = url.slice(0, -1);
+      continue;
+    }
+    break;
+  }
+  return url;
+}
+
+/** Split a description line into plain text and safe http(s) link parts. */
+export function splitGosakiScheduleDescriptionLinks(line) {
+  const text = String(line ?? "");
+  const pattern = /https?:\/\/[^\s<>"']+/gi;
+  const parts = [];
+  let cursor = 0;
+  let match = pattern.exec(text);
+  while (match) {
+    const raw = match[0];
+    const start = match.index;
+    if (start > cursor) parts.push({ kind: "text", text: text.slice(cursor, start) });
+    const trimmed = trimGosakiScheduleUrlCandidate(raw);
+    if (trimmed && isSafeGosakiScheduleHttpUrl(trimmed)) {
+      parts.push({ kind: "link", href: trimmed, text: trimmed });
+      cursor = start + trimmed.length;
+      pattern.lastIndex = cursor;
+    } else {
+      parts.push({ kind: "text", text: raw });
+      cursor = start + raw.length;
+    }
+    match = pattern.exec(text);
+  }
+  if (cursor < text.length) parts.push({ kind: "text", text: text.slice(cursor) });
+  if (!parts.length) parts.push({ kind: "text", text });
+  return parts;
+}
+
+function embedAstroHelper(fn) {
+  return fn.toString().replace(/^export /, "");
+}
+
 export const GOSAKI_SCHEDULE_LIST_ASTRO = `---
 const { events = [] } = Astro.props;
 
-/** Linkify website lines only when they are absolute http(s) URLs. */
-function linkifyScheduleWebsiteLine(line) {
-  const m = String(line).match(/^((?:会場|イベント|出演者)website\\s*[:：]\\s*)(.*)$/);
-  if (!m) return { kind: "text", line };
-  const prefix = m[1];
-  const raw = String(m[2] || "").trim();
-  if (!raw) return { kind: "text", line };
-  if (!/^https?:\\/\\//i.test(raw)) return { kind: "text", line };
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return { kind: "text", line };
-  } catch {
-    return { kind: "text", line };
-  }
-  return { kind: "link", prefix, href: raw, text: raw };
-}
+${embedAstroHelper(isSafeGosakiScheduleHttpUrl)}
+
+${embedAstroHelper(countScheduleUrlChar)}
+
+${embedAstroHelper(trimGosakiScheduleUrlCandidate)}
+
+${embedAstroHelper(splitGosakiScheduleDescriptionLinks)}
 
 /** Whole-line Leader Live marker, with optional decorative wrappers. */
 function isGosakiLeaderLiveMarker(value) {
@@ -135,13 +214,18 @@ function safeScheduleImageUrl(url) {
             {descLines.map((line) => {
               if (skipDesc.has(line)) return null;
               if (isGosakiLeaderLiveMarker(line)) return null;
-              const linked = linkifyScheduleWebsiteLine(line);
-              if (linked.kind === "link") {
-                return (
-                  <p>{linked.prefix}<a href={linked.href} target="_blank" rel="noopener noreferrer">{linked.text}</a></p>
-                );
-              }
-              return <p>{line}</p>;
+              const parts = splitGosakiScheduleDescriptionLinks(line);
+              return (
+                <p>
+                  {parts.map((part) =>
+                    part.kind === "link" ? (
+                      <a href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>
+                    ) : (
+                      part.text
+                    )
+                  )}
+                </p>
+              );
             })}
           </div>
           </div>

@@ -5,30 +5,25 @@ Paste this file at the start of a new ChatGPT thread.
 ## Current phase
 
 ```txt
-Current phase: gosaki-public-display-and-schedule-ux
-Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-display-fixes
-Branch: fix/gosaki-public-display-and-schedule-ux
-Base: origin/main e1530214
-origin/main alignment: merge-base equals origin/main; branch ahead after local commits
-Latest production deploy: run 49220377300, main, e1530214, 2026-12-14T05:34:06Z
-Scope: Gosaki-only public display and schedule UX
-Local production package: tools/static-to-astro/output/manual-upload/gosaki-piano-production/public-dist
-Package build: PASS, no FTP
-MANIFEST: sourceCommit fc819af5, fileCount 72, includesAdmin true, ftpAutoDeployUsed false
-Admin source vs origin/main: unchanged
-Generated /admin/: 7/8 HTML identical; admin/about baked band-name CSS follows public About JSON
-Leader Live: badge under the event title
-Past schedule button: 15px
-Shared CSS source: unchanged; generated CSS is gitignored output
-Diff: Gosaki-only plus AI docs
-PUSH: true
-PR: https://github.com/tym-sukesan/sariswing-astro/pull/11
+Current phase: gosaki-public-footer-bottom
+Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-footer-bottom
+Branch: fix/gosaki-public-footer-bottom
+Base: origin/main 073081f7
+Scope: Gosaki public footer placement only
+DOM: header#SITE_HEADER / main.PAGES_CONTAINER / footer#SITE_FOOTER
+Implementation: body flex column, min-height 100dvh, main flex 1 0 auto
+Footer position: relative
+Short pages: footer at viewport bottom
+Long pages / open Schedule accordion: footer follows content
+Admin source / admin CSS: unchanged
+Production convert: output/gosaki-piano-astro-production-footer-bottom-20261221 PASS
+Static-public copy: output/static-public/gosaki-piano-production-footer-bottom/public-dist (72 files)
+Official build:gosaki:production: not run (approval skipped)
+PUSH: false
+PR: false
 MERGE: false
 DEPLOY: false
 DB write: false
-Production workflow: gosaki-piano-production-public-dist.yml is workflow_dispatch only and requires refs/heads/main
-Push/PR/merge auto-deploy: false
-Rollback after later merge/deploy: revert on main, then separately approved workflow_dispatch; --delete remains off
 ```
 
 

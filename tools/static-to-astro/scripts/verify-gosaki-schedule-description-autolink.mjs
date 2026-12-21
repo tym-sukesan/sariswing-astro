@@ -36,6 +36,8 @@ function joined(line) {
 
 assert("template drops website-label matcher", !GOSAKI_SCHEDULE_LIST_ASTRO.includes("会場|イベント|出演者"));
 assert("template uses split helper", GOSAKI_SCHEDULE_LIST_ASTRO.includes("splitGosakiScheduleDescriptionLinks(line)"));
+assert("template allows unicode url characters", GOSAKI_SCHEDULE_LIST_ASTRO.includes("[^\\s<>\"'。、，．！？「」『』【】〔〕〈〉《》（）]+"));
+assert("template no longer uses ascii-only url matcher", !GOSAKI_SCHEDULE_LIST_ASTRO.includes("A-Za-z0-9._~:/?#[\\]@!$&'()*+,;=%-"));
 assert("template keeps blank-target rel", GOSAKI_SCHEDULE_LIST_ASTRO.includes('target="_blank" rel="noopener noreferrer"'));
 assert("template does not use set:html", !GOSAKI_SCHEDULE_LIST_ASTRO.includes("set:html"));
 assert("template keeps Leader Live marker", GOSAKI_SCHEDULE_LIST_ASTRO.includes("isGosakiLeaderLiveMarker"));
@@ -94,6 +96,39 @@ assert("ideographic comma text preserved", joined(jpComma) === jpComma);
 const jpPeriod = "https://example.com/live。ご予約はこちら";
 assert("ideographic period excludes following text", linksOf(jpPeriod)[0]?.href === "https://example.com/live");
 assert("ideographic period text preserved", joined(jpPeriod) === jpPeriod);
+
+const jpPath = "https://example.com/公演情報";
+assert("japanese path url linked", linksOf(jpPath)[0]?.href === jpPath);
+assert("japanese path url text preserved", joined(jpPath) === jpPath);
+
+const idn = "https://www.例え.jp/予約";
+assert("idn host and japanese path linked", linksOf(idn)[0]?.href === idn);
+assert("idn host and japanese path text preserved", joined(idn) === idn);
+
+const jpPathSentence = "詳細は https://example.com/公演情報 をご覧ください。";
+assert("japanese path in sentence links only url", linksOf(jpPathSentence)[0]?.href === "https://example.com/公演情報");
+assert("japanese path in sentence text preserved", joined(jpPathSentence) === jpPathSentence);
+
+const jpPathWrap = "詳細（https://example.com/公演情報）をご覧ください。";
+assert("japanese path inside brackets links only url", linksOf(jpPathWrap)[0]?.href === "https://example.com/公演情報");
+assert("japanese path inside brackets text preserved", joined(jpPathWrap) === jpPathWrap);
+
+const jpPathPeriod = "https://www.例え.jp/予約。ご予約はこちら";
+assert("idn url stops at ideographic period", linksOf(jpPathPeriod)[0]?.href === "https://www.例え.jp/予約");
+assert("idn url period text preserved", joined(jpPathPeriod) === jpPathPeriod);
+
+const jpQuery = "予約: https://example.com/予約?date=2026-12-22&seat=2";
+assert("japanese path keeps query string", linksOf(jpQuery)[0]?.href === "https://example.com/予約?date=2026-12-22&seat=2");
+
+const encodedJp = "https://example.com/%E5%85%AC%E6%BC%94%E6%83%85%E5%A0%B1";
+assert("percent-encoded japanese path linked", linksOf(encodedJp)[0]?.href === encodedJp);
+
+const ambiguous = "https://example.com/liveをご覧ください";
+assert(
+  "undelimited japanese continuation stays in url",
+  linksOf(ambiguous)[0]?.href === ambiguous,
+);
+assert("undelimited japanese continuation text preserved", joined(ambiguous) === ambiguous);
 
 assert("javascript url not linked", linksOf("javascript:alert(1)").length === 0);
 assert("data url not linked", linksOf("data:text/html,hello").length === 0);

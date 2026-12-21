@@ -98,10 +98,18 @@ export function trimGosakiScheduleUrlCandidate(value) {
   return url;
 }
 
-/** Split a description line into plain text and safe http(s) link parts. */
+/**
+ * Split a description line into plain text and safe http(s) link parts.
+ * URL candidates may include Unicode letters used in IRIs. Matching stops at
+ * whitespace, quotes, angle brackets, Japanese sentence punctuation, and
+ * wrapping Japanese brackets. Trailing ASCII/Japanese punctuation is trimmed
+ * afterwards, then the candidate must parse as http(s) with a hostname.
+ * Limitation: Japanese text glued to a URL with no delimiter is treated as
+ * part of the URL, because it cannot be distinguished from a Japanese path.
+ */
 export function splitGosakiScheduleDescriptionLinks(line) {
   const text = String(line ?? "");
-  const pattern = /https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/gi;
+  const pattern = /https?:\/\/[^\s<>"'。、，．！？「」『』【】〔〕〈〉《》（）]+/giu;
   const parts = [];
   let cursor = 0;
   let match = pattern.exec(text);

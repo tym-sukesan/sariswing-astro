@@ -21,8 +21,8 @@ Leader Live: badge under the event title
 Past schedule button: 15px
 Shared CSS source: unchanged; generated CSS is gitignored output
 Diff: Gosaki-only plus AI docs
-PUSH: requested for dedicated branch
-PR: requested against main
+PUSH: true
+PR: https://github.com/tym-sukesan/sariswing-astro/pull/11
 MERGE: false
 DEPLOY: false
 DB write: false

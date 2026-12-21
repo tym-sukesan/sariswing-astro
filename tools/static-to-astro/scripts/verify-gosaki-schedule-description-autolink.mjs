@@ -79,6 +79,22 @@ const jp = "詳細（https://example.com/jp）。";
 assert("japanese punctuation excluded", linksOf(jp)[0]?.href === "https://example.com/jp");
 assert("japanese punctuation preserved", joined(jp) === jp);
 
+const jpFollow = "詳細（https://example.com/live）をご覧ください。";
+assert("japanese closer and following text excluded", linksOf(jpFollow)[0]?.href === "https://example.com/live");
+assert("japanese closer and following text preserved", joined(jpFollow) === jpFollow);
+assert("japanese closer leaves one link", linksOf(jpFollow).length === 1);
+
+const jpComma = "https://example.com/live、https://example.org/book";
+assert(
+  "ideographic comma splits adjacent urls",
+  linksOf(jpComma).map((part) => part.href).join("|") === "https://example.com/live|https://example.org/book",
+);
+assert("ideographic comma text preserved", joined(jpComma) === jpComma);
+
+const jpPeriod = "https://example.com/live。ご予約はこちら";
+assert("ideographic period excludes following text", linksOf(jpPeriod)[0]?.href === "https://example.com/live");
+assert("ideographic period text preserved", joined(jpPeriod) === jpPeriod);
+
 assert("javascript url not linked", linksOf("javascript:alert(1)").length === 0);
 assert("data url not linked", linksOf("data:text/html,hello").length === 0);
 assert("bare scheme not linked", linksOf("https://").length === 0);

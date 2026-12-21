@@ -101,7 +101,7 @@ export function trimGosakiScheduleUrlCandidate(value) {
 /** Split a description line into plain text and safe http(s) link parts. */
 export function splitGosakiScheduleDescriptionLinks(line) {
   const text = String(line ?? "");
-  const pattern = /https?:\/\/[^\s<>"']+/gi;
+  const pattern = /https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/gi;
   const parts = [];
   let cursor = 0;
   let match = pattern.exec(text);

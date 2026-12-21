@@ -1,9 +1,9 @@
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Project: Static-to-Astro CMS / Musician CMS Kit
 
 ## 0. Current next actions（直近）
 
-0. **Gosaki schedule description URL autolink PR is open against `main`.** https://github.com/tym-sukesan/sariswing-astro/pull/13 · worktree `/Users/toyamayusuke/sariswing-astro-gosaki-schedule-url-autolink`, branch `fix/gosaki-schedule-description-url-autolink`, commit `d0f2f4e3`, based on `origin/main` `8c2b16d4`. Local tests and the production public-dist browser check PASS. Do not merge, dispatch `gosaki-piano-production-public-dist.yml`, FTP, write DB, or publish until a separate approval.
+0. **Gosaki schedule description URL autolink PR is open against `main`.** https://github.com/tym-sukesan/sariswing-astro/pull/13 · worktree `/Users/toyamayusuke/sariswing-astro-gosaki-schedule-url-autolink`, branch `fix/gosaki-schedule-description-url-autolink`, punctuation fix `90e3ace1`, based on `origin/main` `8c2b16d4`. Japanese punctuation immediately after a URL no longer includes the following text in the link. Verifier 37 passed. Local production public-dist generation and browser check PASS. Do not merge, dispatch `gosaki-piano-production-public-dist.yml`, FTP, write DB, or publish until a separate approval.
 
 0. **Discography cover optimization is ready for review.** `READY_FOR_COVER_UPLOAD_OPTIMIZATION_REVIEW: true`. The existing Storage INSERT template is unchanged in its predicates and is still not applied. Browser 12MB / 2MB checks are not the server guarantee. Do not apply SQL, upload to Storage, commit, push, or run the production workflow until a separate approval.
 

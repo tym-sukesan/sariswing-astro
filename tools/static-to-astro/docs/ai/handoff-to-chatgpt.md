@@ -9,14 +9,16 @@ Current phase: gosaki-schedule-description-url-autolink
 Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-schedule-url-autolink
 Branch: fix/gosaki-schedule-description-url-autolink
 Base: origin/main 8c2b16d4
-Commit: d0f2f4e3
+Commit: 90e3ace1
 Scope: Gosaki public schedule description URL autolink only
 Rule: link http(s) URLs anywhere in a description line
-Preserved: surrounding text, punctuation, brackets, Leader Live
+URL match: ASCII URL characters only; stop before Japanese punctuation or following text
+Preserved: surrounding text, query strings, valid URL symbols, balanced parentheses, Leader Live
 Rejected: javascript:, data:, bare https://, raw HTML insertion
 Link attrs: target=_blank rel=noopener noreferrer
-Verifier: 30 passed
-Production package: PASS, sourceCommit d0f2f4e3, fileCount 72, ftpAutoDeployUsed false
+Verifier: 37 passed
+Review cases: 詳細（https://example.com/live）をご覧ください。 / https://example.com/live、https://example.org/book / https://example.com/live。ご予約はこちら
+Production package: PASS, sourceCommit 90e3ace1, fileCount 72, ftpAutoDeployUsed false
 Browser: August description links and Leader Live PASS; past schedule accordion PASS
 Admin HTML: unchanged versus previous production package
 PUSH: true

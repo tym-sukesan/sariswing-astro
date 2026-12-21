@@ -1,7 +1,9 @@
-Last updated: 2026-10-13
+Last updated: 2026-12-21
 Project: Static-to-Astro CMS / Musician CMS Kit
 
 ## 0. Current next actions（直近）
+
+0. **Gosaki public display and schedule UX is locally committed.** Worktree `/Users/toyamayusuke/sariswing-astro-gosaki-display-fixes`, branch `fix/gosaki-public-display-and-schedule-ux`. Fresh production convert/build PASS at `output/gosaki-piano-astro-production-display-fixes-20261221`. Do not push, open a PR, merge, deploy, FTP, or publish until a separate approval. Production reflection still needs `main` plus a later `workflow_dispatch` of `gosaki-piano-production-public-dist.yml`. Existing `gosaki-main-merge-prep` worktree was left unchanged.
 
 0. **Discography cover optimization is ready for review.** `READY_FOR_COVER_UPLOAD_OPTIMIZATION_REVIEW: true`. The existing Storage INSERT template is unchanged in its predicates and is still not applied. Browser 12MB / 2MB checks are not the server guarantee. Do not apply SQL, upload to Storage, commit, push, or run the production workflow until a separate approval.
 

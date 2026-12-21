@@ -38,17 +38,32 @@ export function moveGosakiContactNavItemLast(source) {
   return { html, applied: true, unchanged: false };
 }
 
+const GOSAKI_FONT_STYLESHEET_HREF =
+  "https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;500;600&family=Noto+Sans+JP:wght@500;600;700&family=Sacramento&display=swap";
+
 const GOSAKI_FONT_LINKS = `    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;500;600&family=Sacramento&display=swap" rel="stylesheet" />`;
+    <link href="${GOSAKI_FONT_STYLESHEET_HREF}" rel="stylesheet" />`;
+
+const GOSAKI_FONT_STYLESHEET_RE =
+  /https:\/\/fonts\.googleapis\.com\/css2\?family=Josefin\+Slab:[^"'>\s]+/;
 
 /**
- * Load Sacramento and Josefin Slab on Gosaki pages only.
+ * Load Sacramento, Josefin Slab, and Noto Sans JP on Gosaki pages only.
  * @param {string} source
  */
 export function injectGosakiPublicFonts(source) {
-  if (source.includes("family=Josefin+Slab")) {
+  const hasJosefin = source.includes("family=Josefin+Slab");
+  const hasNoto = source.includes("family=Noto+Sans+JP");
+  if (hasJosefin && hasNoto) {
     return { html: source, applied: true, unchanged: true };
+  }
+  if (hasJosefin && GOSAKI_FONT_STYLESHEET_RE.test(source)) {
+    return {
+      html: source.replace(GOSAKI_FONT_STYLESHEET_RE, GOSAKI_FONT_STYLESHEET_HREF),
+      applied: true,
+      unchanged: false,
+    };
   }
   const needle = `    <meta charset="UTF-8" />`;
   if (!source.includes(needle)) {

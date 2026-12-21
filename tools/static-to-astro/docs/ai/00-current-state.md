@@ -1,5 +1,7 @@
-Last updated: 2026-10-13
+Last updated: 2026-12-21
 Project: Static-to-Astro CMS / Musician CMS Kit
+
+**Gosaki public display and schedule UX production prep (2026-12-21):** **local commit** — Phase `gosaki-public-display-and-schedule-ux` · worktree `/Users/toyamayusuke/sariswing-astro-gosaki-display-fixes` · branch `fix/gosaki-public-display-and-schedule-ux` · fetched `origin/main` is still `e1530214`, merge-base equals HEAD, ahead/behind `0 0` · design locked · fresh production convert `--verify-build` wrote `output/gosaki-piano-astro-production-display-fixes-20261221` and did not reuse the previous Astro output · schedule/discography/YouTube/About build-read all `supabase` on kmjq anon SELECT · Leader Live badge sits directly under the event title · hub shows `2026-12` and earlier months under 「過去のスケジュール」 · About band names and Discography album title/artist use Noto Sans JP · Discography heading stays Josefin Slab · 390px pages had no horizontal overflow · git diff is Gosaki-only plus AI docs · no DB write, push, PR, merge, deploy, FTP, or production publish.
 Repository focus: sariswing-astro / tools/static-to-astro
 Primary product goal: Wix / Studio / Jimdo などから、軽量・低コスト・本人更新可能な Astro + Supabase CMS へ移行するための汎用CMSキットを作る。
 

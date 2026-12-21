@@ -5,6 +5,33 @@ Paste this file at the start of a new ChatGPT thread.
 ## Current phase
 
 ```txt
+Current phase: gosaki-public-display-and-schedule-ux
+Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-display-fixes
+Branch: fix/gosaki-public-display-and-schedule-ux
+Base: origin/main e1530214
+origin/main alignment: HEAD == origin/main == merge-base; ahead/behind 0 0
+Scope: Gosaki-only public display and schedule UX
+Fresh convert output: tools/static-to-astro/output/gosaki-piano-astro-production-display-fixes-20261221
+Fresh convert/build: PASS
+Data: schedule/discography/YouTube/About supabase read on kmjq
+Leader Live: badge under the event title
+Past schedule button: 15px, 16px at max-width 768px
+Shared CSS source: unchanged; generated CSS is gitignored output
+390px overflow: none on checked public pages
+Diff: Gosaki-only plus AI docs
+COMMIT: local only
+PUSH: false
+PR: false
+MERGE: false
+DEPLOY: false
+DB write: false
+Production workflow: gosaki-piano-production-public-dist.yml is workflow_dispatch only and requires refs/heads/main
+Push/PR/merge auto-deploy: false
+```
+
+
+
+```txt
 Current phase: gosaki-discography-cover-upload-auto-optimize
 READY_FOR_COVER_UPLOAD_OPTIMIZATION_REVIEW: true
 Input: JPEG / PNG / WebP, magic bytes checked, raw max 12MB

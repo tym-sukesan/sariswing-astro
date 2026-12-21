@@ -10,6 +10,15 @@ import {
 
 const events = selectGosakiHomeLatestSchedules(schedules);
 const scheduleHref = withBase("/schedule/");
+
+function isGosakiLeaderLiveMarker(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return false;
+  const stripped = raw
+    .replace(/^[\s✳︎＊*★☆✦✧●○・]+/, "")
+    .replace(/[\s✳︎＊*★☆✦✧●○・]+$/, "");
+  return /^leader\s*live$/i.test(stripped);
+}
 ---
 
 <section class="gosaki-home-schedule" aria-labelledby="gosaki-home-schedule-heading">
@@ -34,7 +43,9 @@ const scheduleHref = withBase("/schedule/");
                   </span>
                 ) : null}
                 <span class="gosaki-home-schedule__copy">
-                  {title ? <p class="gosaki-home-schedule__name">{title}</p> : null}
+                  {title ? (
+                    <p class:list={["gosaki-home-schedule__name", isGosakiLeaderLiveMarker(title) && "is-leader-live"]}>{title}</p>
+                  ) : null}
                   {venue ? <p class="gosaki-home-schedule__venue">{venue}</p> : null}
                 </span>
               </>

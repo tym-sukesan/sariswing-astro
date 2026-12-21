@@ -16,11 +16,22 @@ Footer position: relative
 Short pages: footer at viewport bottom
 Long pages / open Schedule accordion: footer follows content
 Admin source / admin CSS: unchanged
-Production convert: output/gosaki-piano-astro-production-footer-bottom-20261221 PASS
-Static-public copy: output/static-public/gosaki-piano-production-footer-bottom/public-dist (72 files)
-Official build:gosaki:production: not run (approval skipped)
-PUSH: false
-PR: false
+Official build:gosaki:production: PASS (local only)
+Package: output/manual-upload/gosaki-piano-production/public-dist
+MANIFEST: sourceCommit a396b567, fileCount 72, includesAdmin true, ftpAutoDeployUsed false, safeForStaticFtp true
+Public CSS: _astro/index.CbkeMflf.css contains 100dvh
+Admin CSS: unchanged, no 100dvh
+Package verifier: 113 passed, 0 failed
+Supabase host: kmjq read only
+Browser: PC and smartphone short/long/accordion PASS
+Smartphone body.scrollWidth 685: existing on production 073081f7 and pre-footer package fc819af5
+Width cause: Wix .pTvOx2.wixui-page width 980px; html.scrollWidth 390; overflow-x hidden
+Admin HTML: byte-identical to pre-footer production package on 8 admin routes
+Save UI / Deploy UI: matches production workflow and live production admin
+Admin Save/Deploy clicks: not operated
+Latest production deploy: run 50722999108, main, 073081f7, 2026-12-21T03:42:24Z
+PUSH: true
+PR: pending
 MERGE: false
 DEPLOY: false
 DB write: false

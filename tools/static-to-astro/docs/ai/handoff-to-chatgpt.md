@@ -9,8 +9,11 @@ Current phase: gosaki-schedule-description-url-autolink
 Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-schedule-url-autolink
 Branch: fix/gosaki-schedule-description-url-autolink
 Base: origin/main 8c2b16d4
-Commit: d36d9bec
+Commit: 384b410c
+Spec: frozen; no further autolink behavior changes
 Scope: Gosaki public schedule description URL autolink only
+origin/main: 8c2b16d4; merge-base equals origin/main; PR mergeable
+Changed files: schedule helper, autolink verifier, three AI docs
 Rule: link http(s) URLs anywhere in a description line
 URL match: Unicode URL letters allowed; stop at whitespace, quotes, Japanese punctuation, and wrapping Japanese brackets
 Validity: trim trailing punctuation, then require http(s) with a hostname
@@ -19,9 +22,11 @@ Rejected: javascript:, data:, bare https://, raw HTML insertion
 Link attrs: target=_blank rel=noopener noreferrer
 Limitation: Japanese text glued to a URL with no delimiter is treated as part of the URL
 Verifier: 53 passed
-Review cases: https://example.com/公演情報 / https://www.例え.jp/予約 / 詳細（https://example.com/live）をご覧ください。 / https://example.com/live、https://example.org/book / https://example.com/live。ご予約はこちら
-Browser: local preview of Japanese URL and punctuation cases PASS
-Production package: not rebuilt in this Japanese URL pass; last package sourceCommit 90e3ace1
+Production package: PASS, sourceCommit 384b410c, fileCount 72, ftpAutoDeployUsed false
+Package verifier: 113 passed; verify:gosaki:production PASS
+Browser: August description links and Leader Live PASS; past schedule accordion opens; Home latest schedule PASS
+Admin HTML: byte-identical to previous PR package and pre-PR footer production package
+Admin routes: login screen only; Save/Deploy not clicked
 PUSH: true
 PR: https://github.com/tym-sukesan/sariswing-astro/pull/13
 MERGE: false

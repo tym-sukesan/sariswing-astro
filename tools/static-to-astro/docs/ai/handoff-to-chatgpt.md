@@ -31,7 +31,7 @@ Save UI / Deploy UI: matches production workflow and live production admin
 Admin Save/Deploy clicks: not operated
 Latest production deploy: run 50722999108, main, 073081f7, 2026-12-21T03:42:24Z
 PUSH: true
-PR: pending
+PR: https://github.com/tym-sukesan/sariswing-astro/pull/12
 MERGE: false
 DEPLOY: false
 DB write: false

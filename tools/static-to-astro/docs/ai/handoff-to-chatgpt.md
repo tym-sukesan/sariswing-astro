@@ -19,8 +19,8 @@ Verifier: 30 passed
 Production package: PASS, sourceCommit d0f2f4e3, fileCount 72, ftpAutoDeployUsed false
 Browser: August description links and Leader Live PASS; past schedule accordion PASS
 Admin HTML: unchanged versus previous production package
-PUSH: false
-PR: false
+PUSH: true
+PR: https://github.com/tym-sukesan/sariswing-astro/pull/13
 MERGE: false
 DEPLOY: false
 DB write: false

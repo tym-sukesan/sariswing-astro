@@ -9,18 +9,19 @@ Current phase: gosaki-schedule-description-url-autolink
 Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-schedule-url-autolink
 Branch: fix/gosaki-schedule-description-url-autolink
 Base: origin/main 8c2b16d4
-Commit: 90e3ace1
+Commit: d36d9bec
 Scope: Gosaki public schedule description URL autolink only
 Rule: link http(s) URLs anywhere in a description line
-URL match: ASCII URL characters only; stop before Japanese punctuation or following text
-Preserved: surrounding text, query strings, valid URL symbols, balanced parentheses, Leader Live
+URL match: Unicode URL letters allowed; stop at whitespace, quotes, Japanese punctuation, and wrapping Japanese brackets
+Validity: trim trailing punctuation, then require http(s) with a hostname
+Preserved: Japanese paths, IDN hosts, query strings, valid URL symbols, balanced parentheses, previous Japanese punctuation cases, Leader Live
 Rejected: javascript:, data:, bare https://, raw HTML insertion
 Link attrs: target=_blank rel=noopener noreferrer
-Verifier: 37 passed
-Review cases: 詳細（https://example.com/live）をご覧ください。 / https://example.com/live、https://example.org/book / https://example.com/live。ご予約はこちら
-Production package: PASS, sourceCommit 90e3ace1, fileCount 72, ftpAutoDeployUsed false
-Browser: August description links and Leader Live PASS; past schedule accordion PASS
-Admin HTML: unchanged versus previous production package
+Limitation: Japanese text glued to a URL with no delimiter is treated as part of the URL
+Verifier: 53 passed
+Review cases: https://example.com/公演情報 / https://www.例え.jp/予約 / 詳細（https://example.com/live）をご覧ください。 / https://example.com/live、https://example.org/book / https://example.com/live。ご予約はこちら
+Browser: local preview of Japanese URL and punctuation cases PASS
+Production package: not rebuilt in this Japanese URL pass; last package sourceCommit 90e3ace1
 PUSH: true
 PR: https://github.com/tym-sukesan/sariswing-astro/pull/13
 MERGE: false

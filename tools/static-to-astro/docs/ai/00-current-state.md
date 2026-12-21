@@ -1,5 +1,7 @@
-Last updated: 2026-10-13
+Last updated: 2026-12-21
 Project: Static-to-Astro CMS / Musician CMS Kit
+
+**Gosaki public display and schedule UX PR (2026-12-21):** **open against main** — Phase `gosaki-public-display-and-schedule-ux` · PR https://github.com/tym-sukesan/sariswing-astro/pull/11 · worktree `/Users/toyamayusuke/sariswing-astro-gosaki-display-fixes` · branch `fix/gosaki-public-display-and-schedule-ux` · fetched `origin/main` is still `e1530214` · merge-base equals `origin/main` · design commit `fc819af5` · latest successful production deploy is workflow run `49220377300` on `main` at `e1530214` (2026-12-14T05:34:06Z) · local `npm run build:gosaki:production` generated `output/manual-upload/gosaki-piano-production/public-dist` with no FTP · MANIFEST `sourceCommit fc819af5`, `fileCount 72`, `includesAdmin true`, `ftpAutoDeployUsed false`, `safeForStaticFtp true` · admin source diff vs `origin/main` is empty · generated `/admin/` HTML matches the `origin/main` package except `admin/about/index.html`, where baked About band-name CSS follows the public About JSON font change · Leader Live badge sits directly under the event title · hub shows `2026-12` and earlier months under 「過去のスケジュール」 · About band names and Discography album titles use Noto Sans JP · Discography heading stays Josefin Slab · rollback after a later merge/deploy is revert on `main`, then a separately approved `workflow_dispatch` of `gosaki-piano-production-public-dist.yml` · `--delete` stays off · no merge, workflow dispatch, FTP, DB write, or production publish in this phase.
 Repository focus: sariswing-astro / tools/static-to-astro
 Primary product goal: Wix / Studio / Jimdo などから、軽量・低コスト・本人更新可能な Astro + Supabase CMS へ移行するための汎用CMSキットを作る。
 

@@ -44,9 +44,9 @@ function formatBaseLayoutOpen(props) {
 export const GOSAKI_SCHEDULE_LIST_ASTRO = `---
 const { events = [] } = Astro.props;
 
-/** Linkify 会場website values only when they are absolute http(s) URLs. */
-function linkifyVenueWebsiteLine(line) {
-  const m = String(line).match(/^(会場website\\s*[:：]\\s*)(.*)$/);
+/** Linkify website lines only when they are absolute http(s) URLs. */
+function linkifyScheduleWebsiteLine(line) {
+  const m = String(line).match(/^((?:会場|イベント|出演者)website\\s*[:：]\\s*)(.*)$/);
   if (!m) return { kind: "text", line };
   const prefix = m[1];
   const raw = String(m[2] || "").trim();
@@ -59,6 +59,16 @@ function linkifyVenueWebsiteLine(line) {
     return { kind: "text", line };
   }
   return { kind: "link", prefix, href: raw, text: raw };
+}
+
+/** Whole-line Leader Live marker, with optional decorative wrappers. */
+function isGosakiLeaderLiveMarker(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return false;
+  const stripped = raw
+    .replace(/^[\\s✳︎＊*★☆✦✧●○・]+/, "")
+    .replace(/[\\s✳︎＊*★☆✦✧●○・]+$/, "");
+  return /^leader\\s*live$/i.test(stripped);
 }
 
 /** Same rule as gosakiScheduleEventAnchorId. Date is never the id. */
@@ -104,6 +114,8 @@ function safeScheduleImageUrl(url) {
       if (timeLine) skipDesc.add(\`時間：\${timeLine}\`);
       const imageUrl = safeScheduleImageUrl(ev.image_url);
       const anchor = gosakiScheduleEventAnchorId(ev);
+      const titleIsLeaderLive = isGosakiLeaderLiveMarker(ev.title);
+      const leaderLiveLine = descLines.find((line) => isGosakiLeaderLiveMarker(line)) || "";
       return (
         <article class="gosaki-schedule-event-card" id={anchor || undefined}>
           <div class="gosaki-schedule-event-copy">
@@ -111,13 +123,19 @@ function safeScheduleImageUrl(url) {
             {ev.date_display || ev.date}
           </h1>
           <div class="gosaki-schedule-event-body wixui-rich-text">
-            {ev.title && <p>{ev.title}</p>}
+            {ev.title && (
+              <p class={titleIsLeaderLive ? "gosaki-schedule-leader-live" : undefined}>{ev.title}</p>
+            )}
+            {!titleIsLeaderLive && leaderLiveLine && (
+              <p class="gosaki-schedule-leader-live">{leaderLiveLine}</p>
+            )}
             {ev.venue && <p>会場：{ev.venue}</p>}
             {timeLine && <p>時間：{timeLine}</p>}
             {ev.price && <p>料金：{ev.price}</p>}
             {descLines.map((line) => {
               if (skipDesc.has(line)) return null;
-              const linked = linkifyVenueWebsiteLine(line);
+              if (isGosakiLeaderLiveMarker(line)) return null;
+              const linked = linkifyScheduleWebsiteLine(line);
               if (linked.kind === "link") {
                 return (
                   <p>{linked.prefix}<a href={linked.href} target="_blank" rel="noopener noreferrer">{linked.text}</a></p>
@@ -175,19 +193,62 @@ export function generateGosakiScheduleIndexFromData(
   const layoutOpen = formatBaseLayoutOpen(seoToLayoutProps(seo));
 
   const listItems = months
-    .map(
-      (m) =>
-        `      <a href={withBase('${escapeHtmlText(m.route)}')} class="gosaki-schedule-month-link">${escapeHtmlText(m.label)}</a>`,
-    )
+    .map((m) => {
+      const monthKey = String(m.month || "").trim() || String(m.label || "").replace(".", "-");
+      return `      <a href={withBase('${escapeHtmlText(m.route)}')} class="gosaki-schedule-month-link" data-month="${escapeHtmlText(monthKey)}">${escapeHtmlText(m.label)}</a>`;
+    })
     .join("\n");
 
   const content = `  <section class="gosaki-schedule-hub">
     <h1 class="gosaki-schedule-hub__title">Schedule</h1>
-    <div class="gosaki-schedule-months">
+    <div class="gosaki-schedule-months" data-gosaki-schedule-current>
       <!-- CMS_TARGET: SCHEDULE_INDEX scheduleDataSource=${scheduleDataSource} -->
 ${listItems}
     </div>
-  </section>`;
+    <details class="gosaki-schedule-past" data-gosaki-schedule-past-details hidden>
+      <summary class="gosaki-schedule-past__summary">過去のスケジュール</summary>
+      <div class="gosaki-schedule-months gosaki-schedule-months--past" data-gosaki-schedule-past></div>
+    </details>
+  </section>
+  <script is:inline>
+    (function () {
+      function jstYearMonth(date) {
+        var parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Tokyo",
+          year: "numeric",
+          month: "2-digit",
+        }).formatToParts(date || new Date());
+        var year = "";
+        var month = "";
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i].type === "year") year = parts[i].value;
+          if (parts[i].type === "month") month = parts[i].value;
+        }
+        return year && month ? year + "-" + month : "";
+      }
+      function classifyGosakiScheduleMonths() {
+        var current = jstYearMonth(new Date());
+        var currentWrap = document.querySelector("[data-gosaki-schedule-current]");
+        var pastWrap = document.querySelector("[data-gosaki-schedule-past]");
+        var details = document.querySelector("[data-gosaki-schedule-past-details]");
+        if (!current || !currentWrap || !pastWrap || !details) return;
+        var links = Array.prototype.slice.call(
+          document.querySelectorAll("a.gosaki-schedule-month-link[data-month]")
+        );
+        for (var i = 0; i < links.length; i++) {
+          var link = links[i];
+          var month = link.getAttribute("data-month") || "";
+          if (month && month < current) pastWrap.appendChild(link);
+          else currentWrap.appendChild(link);
+        }
+        var hasPast = pastWrap.children.length > 0;
+        details.hidden = !hasPast;
+        if (!hasPast) details.removeAttribute("open");
+      }
+      classifyGosakiScheduleMonths();
+      window.addEventListener("pageshow", classifyGosakiScheduleMonths);
+    })();
+  </script>`;
 
   return `---
 import BaseLayout from "${layoutImport}";

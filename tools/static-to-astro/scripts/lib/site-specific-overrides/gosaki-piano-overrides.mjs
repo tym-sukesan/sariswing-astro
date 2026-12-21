@@ -2380,6 +2380,7 @@ body.wix-static-export .gosaki-youtube-list {
 /* Display wrap only. Quotes stripped in markup; DB/CMS unchanged. */
 body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] .gosaki-album-name,
 body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] .gosaki-album-name .wixui-rich-text__text {
+  font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif !important;
   font-size: 24px !important;
   font-weight: 700 !important;
   font-style: normal !important;
@@ -2389,8 +2390,9 @@ body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] .gosaki-album-slas
 body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] .gosaki-album-artist,
 body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] .gosaki-album-slash .wixui-rich-text__text,
 body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] .gosaki-album-artist .wixui-rich-text__text {
+  font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif !important;
   font-size: 18px !important;
-  font-weight: 400 !important;
+  font-weight: 500 !important;
   font-style: normal !important;
 }
 
@@ -3445,6 +3447,129 @@ body.wix-static-export .gosaki-home-schedule__more a:focus-visible {
     > interact-element
     > #comp-jsh29kfc {
     margin-top: 20px !important;
+  }
+}
+
+/* --- gosaki public display and schedule UX (2026-12) --- */
+body.wix-static-export {
+  --gosaki-ui-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+}
+
+body.wix-static-export .band-profile__name,
+body.wix-static-export h3.band-profile__name {
+  font-family: var(--gosaki-ui-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+}
+
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-discography-album .gosaki-discography-album__title,
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-discography-album .gosaki-discography-album__title h2,
+body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] h2,
+body.wix-static-export #comp-llexymel [id^="comp-lley9r5x__"] h2 .wixui-rich-text__text {
+  font-family: var(--gosaki-ui-sans) !important;
+}
+
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-album-name,
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-album-name .wixui-rich-text__text {
+  font-family: var(--gosaki-ui-sans) !important;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+}
+
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-album-artist,
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-album-slash,
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-album-artist .wixui-rich-text__text,
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] .gosaki-album-slash .wixui-rich-text__text {
+  font-family: var(--gosaki-ui-sans) !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+}
+
+body.wix-static-export #comp-jqy0szge,
+body.wix-static-export #comp-jqy0szge h4,
+body.wix-static-export #comp-jqy0szge .font_4,
+body.wix-static-export #comp-jqy0szge .wixui-rich-text__text {
+  font-family: var(--gosaki-heading-font) !important;
+}
+
+body.wix-static-export #comp-jqy0szge {
+  margin-bottom: 2rem !important;
+}
+
+body.wix-static-export #comp-llexymel[data-gosaki-discography-render="data-driven"] {
+  margin-top: 0.5rem !important;
+}
+
+@media (max-width: 768px) {
+  body.wix-static-export #comp-jqy0szge {
+    margin-bottom: 1.5rem !important;
+  }
+}
+
+body.wix-static-export .gosaki-schedule-event-body p.gosaki-schedule-leader-live,
+body.wix-static-export .gosaki-schedule-event-card .gosaki-schedule-event-body p.gosaki-schedule-leader-live,
+body.wix-static-export .gosaki-home-schedule__name.is-leader-live {
+  display: inline-block;
+  margin: 0.2rem 0 0.55rem;
+  padding: 0.2rem 0.72rem;
+  border: 1px solid rgba(44, 70, 57, 0.48);
+  border-radius: 999px;
+  background: var(--gosaki-beige-deep);
+  color: var(--gosaki-green-deep) !important;
+  font-family: var(--gosaki-heading-font) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+}
+
+body.wix-static-export .gosaki-schedule-past {
+  width: 100%;
+  max-width: 420px;
+  margin: 1.5rem auto 0;
+  text-align: center;
+}
+
+body.wix-static-export .gosaki-schedule-past[hidden] {
+  display: none !important;
+}
+
+body.wix-static-export .gosaki-schedule-past__summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid var(--gosaki-line);
+  border-radius: 5px;
+  background: #fffefb;
+  color: var(--gosaki-ink-soft);
+  font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+body.wix-static-export .gosaki-schedule-past__summary::-webkit-details-marker {
+  display: none;
+}
+
+body.wix-static-export .gosaki-schedule-past__summary::after {
+  content: " ▾";
+}
+
+body.wix-static-export .gosaki-schedule-past[open] .gosaki-schedule-past__summary::after {
+  content: " ▴";
+}
+
+body.wix-static-export .gosaki-schedule-months--past {
+  margin-top: 0.875rem;
+}
+
+@media (max-width: 768px) {
+  body.wix-static-export .gosaki-schedule-past {
+    max-width: 100%;
+  }
+
+  body.wix-static-export .gosaki-schedule-past__summary {
+    font-size: 16px;
   }
 }
 

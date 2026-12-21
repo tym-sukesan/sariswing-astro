@@ -9,24 +9,26 @@ Current phase: gosaki-public-display-and-schedule-ux
 Worktree: /Users/toyamayusuke/sariswing-astro-gosaki-display-fixes
 Branch: fix/gosaki-public-display-and-schedule-ux
 Base: origin/main e1530214
-origin/main alignment: HEAD == origin/main == merge-base; ahead/behind 0 0
+origin/main alignment: merge-base equals origin/main; branch ahead after local commits
+Latest production deploy: run 49220377300, main, e1530214, 2026-12-14T05:34:06Z
 Scope: Gosaki-only public display and schedule UX
-Fresh convert output: tools/static-to-astro/output/gosaki-piano-astro-production-display-fixes-20261221
-Fresh convert/build: PASS
-Data: schedule/discography/YouTube/About supabase read on kmjq
+Local production package: tools/static-to-astro/output/manual-upload/gosaki-piano-production/public-dist
+Package build: PASS, no FTP
+MANIFEST: sourceCommit fc819af5, fileCount 72, includesAdmin true, ftpAutoDeployUsed false
+Admin source vs origin/main: unchanged
+Generated /admin/: 7/8 HTML identical; admin/about baked band-name CSS follows public About JSON
 Leader Live: badge under the event title
-Past schedule button: 15px, 16px at max-width 768px
+Past schedule button: 15px
 Shared CSS source: unchanged; generated CSS is gitignored output
-390px overflow: none on checked public pages
 Diff: Gosaki-only plus AI docs
-COMMIT: local only
-PUSH: false
-PR: false
+PUSH: requested for dedicated branch
+PR: requested against main
 MERGE: false
 DEPLOY: false
 DB write: false
 Production workflow: gosaki-piano-production-public-dist.yml is workflow_dispatch only and requires refs/heads/main
 Push/PR/merge auto-deploy: false
+Rollback after later merge/deploy: revert on main, then separately approved workflow_dispatch; --delete remains off
 ```
 
 
